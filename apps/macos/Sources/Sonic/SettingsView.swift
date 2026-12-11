@@ -23,6 +23,8 @@ final class SettingsModel {
     var loginError: String?
     var spotlightOn = false
     var readable: [String: Bool] = [:]
+    /// Folders are probed only once file scanning is on; probing earlier triggers unexplained macOS prompts.
+    var filesEnabled = false
 
     init() {
         let defaults = UserDefaults.standard
@@ -37,7 +39,7 @@ final class SettingsModel {
     func refresh() {
         launchAtLogin = SMAppService.mainApp.status
         spotlightOn = spotlightHoldsCommandSpace()
-        for name in Self.folders { readable[name] = Self.isReadable(name) }
+        if filesEnabled { for name in Self.folders { readable[name] = Self.isReadable(name) } }
     }
 
     /// Whether `~/<name>` can be listed (this is what triggers the macOS permission prompt).
@@ -93,7 +95,7 @@ struct SettingsView: View {
 
             Section("Quyền truy cập thư mục") {
                 ForEach(SettingsModel.folders, id: \.self) { name in
-                    LabeledContent("~/\(name)", value: model.readable[name] == true ? "Đọc được" : "Không đọc được")
+                    LabeledContent("~/\(name)", value: model.readable[name].map { $0 ? "Đọc được" : "Không đọc được" } ?? "Chưa cấp quyền")
                 }
                 Button("Mở cài đặt Quyền riêng tư…") {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders") {

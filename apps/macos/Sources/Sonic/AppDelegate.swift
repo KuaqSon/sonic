@@ -20,14 +20,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // First run: explain before macOS asks for folder access, so only apps are scanned for now.
         let onboarded = UserDefaults.standard.bool(forKey: "onboarded")
         catalog.filesEnabled = onboarded
+        settings.filesEnabled = onboarded
         catalog.reloadAll()
         catalog.startWatching()
-        let registered = registerHotKey()
+        registerHotKey()
+        if !onboarded { showOnboarding() } else { showSettingsIfUnreachable() }
+        Task { settings.updateURL = await checkForUpdate() }
+    }
+
+    /// The launcher cannot open when the hotkey is unregistered or Spotlight holds ⌘Space, so settings is the only way in.
+    private func showSettingsIfUnreachable() {
         let spotlightConflict = settings.keyCode == kVK_Space && settings.modifiers == cmdKey
             && spotlightHoldsCommandSpace()
-        // The launcher cannot open in these cases, so settings is the only way in.
-        if !onboarded { showOnboarding() } else if !registered || spotlightConflict { showSettings(nil) }
-        Task { settings.updateURL = await checkForUpdate() }
+        if !settings.hotKeyRegistered || spotlightConflict { showSettings(nil) }
     }
 
     /// Opening Sonic.app again (Finder, Spotlight, `open`) shows settings.
@@ -108,7 +113,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     /// Sent up the responder chain by ⌘, in the launcher panel.
     @objc func showSettings(_ sender: Any?) {
-        present(settingsWindow ?? makeSettingsWindow())
+        present(settingsWindow ?? makeUtilityWindow())
     }
 
     private func showOnboarding() {
@@ -126,31 +131,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.orderFrontRegardless()
     }
 
-    private func makeSettingsWindow() -> NSWindow {
-        let window = SettingsWindow(contentViewController: NSHostingController(rootView: SettingsView(model: settings, app: self)))
-        window.title = "Cài đặt Sonic"
-        window.styleMask = [.titled, .closable]
-        window.isReleasedWhenClosed = false
-        window.delegate = self
-        window.center()
+    private func makeUtilityWindow() -> NSWindow {
+        let window = makeWindow(title: "Cài đặt Sonic", root: SettingsView(model: settings, app: self))
         settingsWindow = window
         return window
     }
 
     private func makeOnboardingWindow() -> NSWindow {
-        let window = SettingsWindow(contentViewController: NSHostingController(rootView: OnboardingView(model: onboarding, app: self)))
-        window.title = "Chào mừng đến với Sonic"
+        let window = makeWindow(title: "Chào mừng đến với Sonic", root: OnboardingView(model: onboarding, app: self))
+        onboardingWindow = window
+        return window
+    }
+
+    private func makeWindow(title: String, root: some View) -> NSWindow {
+        let window = UtilityWindow(contentViewController: NSHostingController(rootView: root))
+        window.title = title
         window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
         window.delegate = self
         window.center()
-        onboardingWindow = window
         return window
     }
 
     /// Enables file scanning and reads the folders; macOS shows its permission prompts here.
     func grantFolderAccess() {
         catalog.filesEnabled = true
+        settings.filesEnabled = true
         catalog.reloadAll()
         onboarding.granted = true
         onboarding.refresh()
@@ -159,10 +165,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func finishOnboarding() {
         if !catalog.filesEnabled {  // step 2 skipped: folders are read on demand from now on
             catalog.filesEnabled = true
+            settings.filesEnabled = true
             catalog.reloadAll()
         }
         UserDefaults.standard.set(true, forKey: "onboarded")
         onboardingWindow?.close()
+        showSettingsIfUnreachable()
     }
 
     func windowDidBecomeKey(_ notification: Notification) {
@@ -188,7 +196,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 }
 
 /// There is no main menu, so the settings and onboarding windows map ⌘W and ⌘Q itself.
-private final class SettingsWindow: NSWindow {
+private final class UtilityWindow: NSWindow {
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         guard event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command else {
             return super.performKeyEquivalent(with: event)
