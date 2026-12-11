@@ -1,19 +1,3 @@
-/// True when version `a` is strictly newer than `b`, comparing dot-separated numbers
-/// (a leading `v` is ignored, missing components count as 0). Anything unparseable → false.
-public func isVersion(_ a: String, newerThan b: String) -> Bool {
-    func parts(_ s: String) -> [UInt]? {
-        let trimmed = s.hasPrefix("v") || s.hasPrefix("V") ? s.dropFirst() : Substring(s)
-        let fields = trimmed.split(separator: ".", omittingEmptySubsequences: false)
-        let numbers = fields.compactMap { UInt($0) }
-        return numbers.count == fields.count ? numbers : nil
-    }
-    guard var x = parts(a), var y = parts(b) else { return false }
-    let count = max(x.count, y.count)
-    x += Array(repeating: 0, count: count - x.count)
-    y += Array(repeating: 0, count: count - y.count)
-    return y.lexicographicallyPrecedes(x)
-}
-
 /// Converts `NSEvent.ModifierFlags.rawValue` to a Carbon modifier mask (⌘ ⇧ ⌥ ⌃ only).
 public func carbonModifiers(cocoa flags: UInt) -> Int {
     let pairs: [(cocoa: UInt, carbon: Int)] = [(1 << 20, 256), (1 << 17, 512), (1 << 19, 2048), (1 << 18, 4096)]
@@ -39,3 +23,12 @@ private let keyNames: [Int: String] = [
     122: "F1", 120: "F2", 99: "F3", 118: "F4", 96: "F5", 97: "F6", 98: "F7", 100: "F8", 101: "F9",
     109: "F10", 103: "F11", 111: "F12",
 ]
+
+/// Interprets entry "64" (Show Spotlight search) of `AppleSymbolicHotKeys`: true when it is enabled and bound
+/// to ⌘Space. Missing entry, `enabled` or parameters mean the system default (enabled, ⌘Space).
+public func spotlightEntryHoldsCommandSpace(_ entry: [String: Any]?) -> Bool {
+    guard entry?["enabled"] as? Bool ?? true else { return false }
+    let value = entry?["value"] as? [String: Any]
+    guard let parameters = value?["parameters"] as? [Int], parameters.count >= 3 else { return true }
+    return parameters[1] == 49 && parameters[2] == 1_048_576  // Space, ⌘
+}

@@ -11,12 +11,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let settings = SettingsModel()
     private var settingsWindow: NSWindow?
     private var recordMonitor: Any?
+    /// The app that was frontmost before settings opened; gets focus back when settings closes.
+    private var previousApp: NSRunningApplication?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         catalog.reloadAll()
         catalog.startWatching()
-        registerHotKey()
+        let registered = registerHotKey()
+        let spotlightConflict = settings.keyCode == kVK_Space && settings.modifiers == cmdKey
+            && spotlightHoldsCommandSpace()
+        // The launcher cannot open in these cases, so settings is the only way in.
+        if !registered || spotlightConflict { showSettings(nil) }
         Task { settings.updateURL = await checkForUpdate() }
+    }
+
+    /// Opening Sonic.app again (Finder, Spotlight, `open`) shows settings.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showSettings(nil)
+        return false
     }
 
     // MARK: Hotkey
@@ -64,9 +76,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private func record(_ event: NSEvent) {
         let modifiers = carbonModifiers(cocoa: event.modifierFlags.rawValue)
-        if modifiers == 0 {
+        if modifiers & (cmdKey | optionKey | controlKey) == 0 {
             if event.keyCode == kVK_Escape { stopRecording() }
-            return  // a shortcut needs at least one modifier; keep waiting
+            return  // a shortcut needs ⌘, ⌥ or ⌃ (Shift alone is not enough); keep waiting
         }
         _ = endRecording()
         changeShortcut(keyCode: Int(event.keyCode), modifiers: modifiers)
@@ -93,14 +105,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc func showSettings(_ sender: Any?) {
         panel.hide()
         let window = settingsWindow ?? makeSettingsWindow()
+        if let front = NSWorkspace.shared.frontmostApplication, front != .current { previousApp = front }
         // Only the settings window makes Sonic a regular, active app; the launcher never activates it.
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
     }
 
     private func makeSettingsWindow() -> NSWindow {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: settings, app: self)))
+        let window = SettingsWindow(contentViewController: NSHostingController(rootView: SettingsView(model: settings, app: self)))
         window.title = "Cài đặt Sonic"
         window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
@@ -114,8 +128,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         settings.refresh()
     }
 
+    /// The key monitor only sees events while Sonic is active, so recording must not outlive focus.
+    func windowDidResignKey(_ notification: Notification) {
+        stopRecording()
+    }
+
     func windowWillClose(_ notification: Notification) {
         stopRecording()
         NSApp.setActivationPolicy(.accessory)
+        if NSApp.isActive, let previousApp, !previousApp.isTerminated {
+            NSApp.yieldActivation(to: previousApp)
+            previousApp.activate()
+        }
+        previousApp = nil
+    }
+}
+
+/// There is no main menu, so the settings window maps ⌘W and ⌘Q itself.
+private final class SettingsWindow: NSWindow {
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        guard event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command else {
+            return super.performKeyEquivalent(with: event)
+        }
+        switch event.charactersIgnoringModifiers?.lowercased() {
+        case "w": performClose(nil)
+        case "q": NSApp.terminate(nil)
+        default: return super.performKeyEquivalent(with: event)
+        }
+        return true
     }
 }
