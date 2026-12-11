@@ -36,7 +36,7 @@ final class LauncherPanel: NSPanel {
         hide()
     }
 
-    // ⌘-shortcuts (⌘Enter, ⌘C) for the selected result; everything else goes through normal handling.
+    // ⌘-shortcuts (⌘Enter, ⌘C) for the selected result, ⌘, for settings; everything else goes through normal handling.
     // There is no main menu, so standard edit shortcuts are mapped here.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if controller.handleKeyEquivalent(event) { return true }
@@ -47,6 +47,7 @@ final class LauncherPanel: NSPanel {
             case "v": #selector(NSText.paste(_:))
             case "a": #selector(NSText.selectAll(_:))
             case "z": Selector(("undo:"))
+            case ",": #selector(AppDelegate.showSettings(_:))  // reaches the app delegate via the responder chain
             default: nil
             }
             if let action { return NSApp.sendAction(action, to: nil, from: self) }
