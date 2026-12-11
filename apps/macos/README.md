@@ -2,6 +2,41 @@
 
 Sonic is a macOS launcher. Press a global shortcut, type, and open apps and the files and folders directly inside Desktop, Documents and Downloads. It requires macOS 26+ on Apple Silicon.
 
+## What it does and does not do
+
+- Searches apps and the files and folders directly inside `~/Desktop`, `~/Documents` and `~/Downloads`. One level only; hidden items are skipped.
+- Matching ignores case and Vietnamese diacritics, so `tai lieu` finds `Tài liệu`.
+- Keys: Enter opens, ⌘Enter reveals in Finder, ⌘C copies the path, ⌘, opens settings, Esc closes.
+- Does not do: recursive search, file content search, extensions, clipboard history, calculator, web search, or telemetry.
+
+## Install
+
+Sonic is not notarized by Apple and is not signed with a Developer ID, because the project is not in the Apple Developer Program yet. macOS will therefore block it the first time you open it. These steps allow Sonic alone; do not disable Gatekeeper system-wide.
+
+1. Open the DMG and drag Sonic to Applications.
+2. Open Sonic. macOS blocks it.
+3. Go to System Settings → Privacy & Security → Security and click Open Anyway.
+4. Enter the Mac's password.
+
+## Verify the download
+
+```sh
+shasum -a 256 Sonic-<version>.dmg
+```
+
+Compare the output with the SHA-256 published for that release.
+
+## First run
+
+- Free ⌘Space: System Settings → Keyboard → Keyboard Shortcuts → Spotlight, then turn off "Show Spotlight search". Or pick another shortcut in Sonic's settings.
+- Grant access to Desktop, Documents and Downloads when macOS asks.
+- Settings: press ⌘, in the launcher, or open Sonic.app again.
+- Quit: use the quit button ("Thoát Sonic") in settings.
+
+## Updating
+
+Sonic does not install updates itself. Whether folder access survives an update has not been verified. Because releases are signed ad hoc, expect macOS to ask for folder access again after updating.
+
 ## Build and run
 
 ```sh
@@ -34,3 +69,7 @@ To record them, build with `scripts/bundle.sh` and run `build/Sonic.app`. In Ins
 | Resident memory | under 80 MB (Activity Monitor or the VM Tracker instrument) | not yet measured |
 | CPU while idle | 0% | not yet measured |
 | Animation | opacity and transform only, under 150 ms | not yet measured |
+
+## License
+
+MIT. See [LICENSE](../../LICENSE).
