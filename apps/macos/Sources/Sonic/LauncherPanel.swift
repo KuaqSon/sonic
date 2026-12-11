@@ -3,13 +3,13 @@ import AppKit
 /// The launcher window. Non-activating: it takes keyboard input without activating Sonic,
 /// so hiding it returns focus to wherever the user was.
 @MainActor
-final class LauncherPanel: NSPanel, NSTextFieldDelegate {
-    private static let width: CGFloat = 680
-    private let field = NSTextField(string: "")
+final class LauncherPanel: NSPanel {
+    private let controller: LauncherViewController
 
-    init() {
+    init(controller: LauncherViewController) {
+        self.controller = controller
         super.init(
-            contentRect: NSRect(x: 0, y: 0, width: Self.width, height: 64),
+            contentRect: NSRect(x: 0, y: 0, width: LauncherViewController.width, height: 64),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -21,23 +21,7 @@ final class LauncherPanel: NSPanel, NSTextFieldDelegate {
         isOpaque = false
         backgroundColor = .clear
         hasShadow = true
-
-        let background = NSVisualEffectView()
-        background.material = .popover
-        background.blendingMode = .behindWindow
-        background.state = .active
-        background.wantsLayer = true
-        background.layer?.cornerRadius = 16
-        background.layer?.masksToBounds = true
-        contentView = background
-
-        field.isBordered = false
-        field.drawsBackground = false
-        field.focusRingType = .none
-        field.font = .systemFont(ofSize: 22)
-        field.delegate = self
-        field.frame = NSRect(x: 20, y: 16, width: Self.width - 40, height: 32)
-        background.addSubview(field)
+        contentView = controller.view
     }
 
     override var canBecomeKey: Bool { true }
@@ -52,11 +36,9 @@ final class LauncherPanel: NSPanel, NSTextFieldDelegate {
         hide()
     }
 
-    // Esc in the field: its field editor handles cancelOperation itself, so intercept it here.
-    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
-        guard selector == #selector(NSResponder.cancelOperation(_:)) else { return false }
-        hide()
-        return true
+    // ⌘-shortcuts (⌘Enter, ⌘C) for the selected result; everything else goes through normal handling.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        controller.handleKeyEquivalent(event) || super.performKeyEquivalent(with: event)
     }
 
     func toggle() {
@@ -64,6 +46,7 @@ final class LauncherPanel: NSPanel, NSTextFieldDelegate {
     }
 
     func show() {
+        controller.reset()
         let mouse = NSEvent.mouseLocation
         guard let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main
         else { return }
@@ -73,7 +56,7 @@ final class LauncherPanel: NSPanel, NSTextFieldDelegate {
         alphaValue = 0
         orderFrontRegardless()
         makeKey()
-        makeFirstResponder(field)
+        makeFirstResponder(controller.field)
 
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.1
