@@ -93,7 +93,7 @@ Never rewrite an accepted record. Supersede it with a new one and update the old
 - Build: `swift build`
 - Test: `swift test`
 - Test incl. 50,000-item search timing (needs optimizations): `swift test -c release`
-- Bundle the app: `scripts/bundle.sh` (script arrives in a later task)
+- Bundle the app: `scripts/bundle.sh` (add `--dmg` for a disk image)
 - Lint: none yet
 
 ## 5. Before saying "done"

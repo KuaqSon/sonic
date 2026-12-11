@@ -1,0 +1,21 @@
+import AppKit
+import Carbon.HIToolbox
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let panel = LauncherPanel()
+    private var hotKey: HotKey?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let defaults = UserDefaults.standard
+        let code = defaults.object(forKey: "hotKeyCode") as? Int ?? kVK_Space
+        let modifiers = defaults.object(forKey: "hotKeyModifiers") as? Int ?? cmdKey
+        hotKey = HotKey(
+            keyCode: UInt32(truncatingIfNeeded: code),
+            modifiers: UInt32(truncatingIfNeeded: modifiers)
+        ) { [panel] in panel.toggle() }
+        if hotKey == nil {
+            NSLog("Sonic: could not register hotkey (code %ld, modifiers %ld)", code, modifiers)
+        }
+    }
+}
