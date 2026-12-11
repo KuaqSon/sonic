@@ -70,6 +70,7 @@ final class LauncherPanel: NSPanel {
 
         alphaValue = 0
         orderFrontRegardless()
+        invalidateShadow()  // the frame was sized while hidden
         makeKey()
         makeFirstResponder(controller.field)
         // One-shot approximation of the first frame: the panel is ordered front and its content committed;

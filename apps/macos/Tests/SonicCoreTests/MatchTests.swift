@@ -15,3 +15,7 @@ func s(_ q: String, _ k: String) -> Int? { matchScore(query: fold(q), key: fold(
     #expect(s("hop", "tai-lieu-hop.pdf") == 300 - 16)
 }
 @Test func shorterNameWins() { #expect(s("saf", "Safari")! > s("saf", "Safari Technology Preview")!) }
+@Test func acronymSkipsSeparatorRuns() {
+    #expect(s("rf", "Report - Final.pdf") == 200 - fold("Report - Final.pdf").count)
+    #expect(matchScore(query: Array("a".utf8), key: Array(" -_.".utf8)) == nil)
+}

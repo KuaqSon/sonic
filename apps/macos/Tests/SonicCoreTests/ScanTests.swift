@@ -2,6 +2,11 @@ import Foundation
 import Testing
 @testable import SonicCore
 
+// Outside `ScanTests`: it needs no fixture, so it creates no temp directory to clean up.
+@Test func missingDirIsEmpty() {
+    #expect(scanChildren(of: URL(filePath: "/nonexistent-xyz")).isEmpty)
+}
+
 struct ScanTests {
     let tmp: URL
 
@@ -23,10 +28,6 @@ struct ScanTests {
         #expect(items.first { $0.name == "Sub" }?.kind == .folder)
         #expect(items.first { $0.name == "a.txt" }?.kind == .file)
         #expect(items.first { $0.name == "Fake.app" }?.kind == .file)
-    }
-
-    @Test func missingDirIsEmpty() {
-        #expect(scanChildren(of: URL(filePath: "/nonexistent-xyz")).isEmpty)
     }
 
     @Test func appsWithOneSublevel() {

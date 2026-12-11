@@ -57,3 +57,9 @@ private func item(_ kind: ItemKind, _ name: String) -> Item {
     #expect(average < .milliseconds(16))
 }
 #endif
+
+@Test func sameNameTieBreaksByPath() {
+    let b = Item(kind: .file, name: "notes.txt", url: URL(fileURLWithPath: "/b/notes.txt"))
+    let a = Item(kind: .file, name: "notes.txt", url: URL(fileURLWithPath: "/a/notes.txt"))
+    #expect(search(query: "notes", in: [b, a], usage: [:], now: now).map(\.url.path) == ["/a/notes.txt", "/b/notes.txt"])
+}

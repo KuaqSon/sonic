@@ -20,7 +20,7 @@ public func usageBonus(_ u: Usage?, now: Date) -> Int {
 }
 
 /// Ranked search: matching apps first (up to `maxApps`), then files and folders (up to `maxFiles`).
-/// Each group is sorted by `matchScore + usageBonus` descending, ties by name ascending.
+/// Each group is sorted by `matchScore + usageBonus` descending, ties by name, then path, ascending.
 /// `usage` is keyed by `url.path`.
 public func search(
     query: String, in items: [Item], usage: [String: Usage], now: Date,
@@ -40,7 +40,9 @@ public func search(
 
     func top(_ hits: [(score: Int, index: Int)], _ limit: Int) -> [Item] {
         hits.sorted {
-            $0.score != $1.score ? $0.score > $1.score : items[$0.index].name < items[$1.index].name
+            let (a, b) = (items[$0.index], items[$1.index])
+            return $0.score != $1.score ? $0.score > $1.score
+                : a.name != b.name ? a.name < b.name : a.url.path < b.url.path
         }.prefix(max(limit, 0)).map { items[$0.index] }
     }
     return top(apps, maxApps) + top(others, maxFiles)

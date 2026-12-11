@@ -18,5 +18,11 @@
 	<string>26.0</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>Sonic chỉ đọc tên các mục nằm trực tiếp trong Màn hình nền để bạn tìm và mở chúng.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Sonic chỉ đọc tên các mục nằm trực tiếp trong Tài liệu để bạn tìm và mở chúng.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Sonic chỉ đọc tên các mục nằm trực tiếp trong Tải về để bạn tìm và mở chúng.</string>
 </dict>
 </plist>

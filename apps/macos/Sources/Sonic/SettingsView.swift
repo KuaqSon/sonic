@@ -23,10 +23,12 @@ final class SettingsModel {
     var loginError: String?
     var spotlightOn = false
     var readable: [String: Bool] = [:]
+    let catalog: CatalogStore
     /// Folders are probed only once file scanning is on; probing earlier triggers unexplained macOS prompts.
-    var filesEnabled = false
+    var filesEnabled: Bool { catalog.filesEnabled }
 
-    init() {
+    init(catalog: CatalogStore) {
+        self.catalog = catalog
         let defaults = UserDefaults.standard
         keyCode = defaults.object(forKey: "hotKeyCode") as? Int ?? kVK_Space
         modifiers = defaults.object(forKey: "hotKeyModifiers") as? Int ?? cmdKey
@@ -96,6 +98,9 @@ struct SettingsView: View {
             Section("Quyền truy cập thư mục") {
                 ForEach(SettingsModel.folders, id: \.self) { name in
                     LabeledContent("~/\(name)", value: model.readable[name].map { $0 ? "Đọc được" : "Không đọc được" } ?? "Chưa cấp quyền")
+                }
+                if !model.filesEnabled {
+                    Button("Cấp quyền") { app.grantFolderAccess() }
                 }
                 Button("Mở cài đặt Quyền riêng tư…") {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders") {

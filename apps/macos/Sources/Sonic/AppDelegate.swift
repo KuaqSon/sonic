@@ -8,7 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let catalog = CatalogStore()
     private lazy var panel = LauncherPanel(controller: LauncherViewController(catalog: catalog, usage: UsageStore()))
     private var hotKey: HotKey?
-    private let settings = SettingsModel()
+    private lazy var settings = SettingsModel(catalog: catalog)
     private var settingsWindow: NSWindow?
     private let onboarding = OnboardingModel()
     private var onboardingWindow: NSWindow?
@@ -17,10 +17,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var previousApp: NSRunningApplication?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // First run: explain before macOS asks for folder access, so only apps are scanned for now.
+        // First run: explain before macOS asks for folder access; until the user agrees only apps are scanned.
         let onboarded = UserDefaults.standard.bool(forKey: "onboarded")
-        catalog.filesEnabled = onboarded
-        settings.filesEnabled = onboarded
         catalog.reloadAll()
         catalog.startWatching()
         registerHotKey()
@@ -156,25 +154,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// Enables file scanning and reads the folders; macOS shows its permission prompts here.
     func grantFolderAccess() {
         catalog.filesEnabled = true
-        settings.filesEnabled = true
         catalog.reloadAll()
         onboarding.granted = true
         onboarding.refresh()
+        settings.refresh()
     }
 
+    /// A skipped folder step stays skipped (apps only) until "Cấp quyền" in settings.
     func finishOnboarding() {
-        if !catalog.filesEnabled {  // step 2 skipped: folders are read on demand from now on
-            catalog.filesEnabled = true
-            settings.filesEnabled = true
-            catalog.reloadAll()
-        }
         UserDefaults.standard.set(true, forKey: "onboarded")
-        onboardingWindow?.close()
+        // Settings first: while it is visible, closing the guide keeps the remembered previous app.
         showSettingsIfUnreachable()
+        onboardingWindow?.close()
     }
 
     func windowDidBecomeKey(_ notification: Notification) {
         if notification.object as? NSWindow === onboardingWindow { onboarding.refresh() } else { settings.refresh() }
+        // Access allowed later in System Settings fires no file-system event, so rescan here.
+        if catalog.filesEnabled { for root in CatalogStore.fileRoots { catalog.reload(root: root) } }
     }
 
     /// The key monitor only sees events while Sonic is active, so recording must not outlive focus.
@@ -187,9 +184,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let closing = notification.object as? NSWindow
         if [settingsWindow, onboardingWindow].contains(where: { $0 !== closing && $0?.isVisible == true }) { return }
         NSApp.setActivationPolicy(.accessory)
-        if NSApp.isActive, let previousApp, !previousApp.isTerminated {
-            NSApp.yieldActivation(to: previousApp)
-            previousApp.activate()
+        if NSApp.isActive {
+            if let previousApp, !previousApp.isTerminated {
+                NSApp.yieldActivation(to: previousApp)
+                previousApp.activate()
+            } else {
+                NSApp.deactivate()  // not hide(): a hidden app could keep the launcher panel from showing
+            }
         }
         previousApp = nil
     }

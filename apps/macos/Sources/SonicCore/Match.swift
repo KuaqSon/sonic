@@ -30,7 +30,8 @@ public func matchScore(query: [UInt8], key: [UInt8]) -> Int? {
             i += 1
         }
         if base == nil {
-            // Acronym: query bytes are the first bytes of consecutive words.
+            // Acronym: query bytes are the first bytes of consecutive words. A word starts at
+            // index 0 or at the first non-separator after a run of separators.
             var start = 0
             acronym: while start < m {
                 var qi = 0, p = start
@@ -38,11 +39,11 @@ public func matchScore(query: [UInt8], key: [UInt8]) -> Int? {
                     qi += 1
                     if qi == n { base = 200; break acronym }
                     while p < m && !isSeparator(key[p]) { p += 1 }
-                    p += 1
+                    while p < m && isSeparator(key[p]) { p += 1 }
                     if p >= m { break }
                 }
                 while start < m && !isSeparator(key[start]) { start += 1 }
-                start += 1
+                while start < m && isSeparator(key[start]) { start += 1 }
             }
             if base == nil {
                 if substring {

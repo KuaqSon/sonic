@@ -1,21 +1,45 @@
 import CoreServices
 import Foundation
+import Observation
 import SonicCore
 
 /// In-memory catalog of searchable items, grouped per scan root.
+@Observable
 @MainActor
 final class CatalogStore {
-    private static let fileRoots = ["Desktop", "Documents", "Downloads"].map {
+    static let fileRoots = ["Desktop", "Documents", "Downloads"].map {
         FileManager.default.homeDirectoryForCurrentUser.appending(path: $0)
     }
+    /// File roots that are symlinks, keyed by their resolved path: FSEvents reports resolved paths.
+    /// Only `readlink` touches a non-symlink root, which does not list it (no permission prompt).
+    private static let fileRootAliases: [String: URL] = Dictionary(
+        fileRoots.compactMap { root in
+            guard (try? FileManager.default.destinationOfSymbolicLink(atPath: root.path)) != nil,
+                  let real = realpath(root.path, nil) else { return nil }
+            defer { free(real) }
+            return (String(cString: real), root)
+        },
+        uniquingKeysWith: { first, _ in first })
     private static let roots = defaultAppRoots + fileRoots
     private static let finder = Item(kind: .app, name: "Finder", url: finderURL)
 
-    private var byRoot: [URL: [Item]] = [:]
+    @ObservationIgnored private var byRoot: [URL: [Item]] = [:]
     /// All items, rebuilt on reload.
-    private(set) var items: [Item] = []
-    /// While false, file roots are never read, so macOS shows no folder permission prompt yet.
-    var filesEnabled = true
+    @ObservationIgnored private(set) var items: [Item] = []
+    /// While false, file roots are never read, so macOS shows no folder permission prompt.
+    /// Persisted; the single source of truth for the settings window too.
+    var filesEnabled: Bool {
+        didSet { UserDefaults.standard.set(filesEnabled, forKey: "filesEnabled") }
+    }
+
+    init() {
+        let defaults = UserDefaults.standard
+        // Users onboarded before this key existed already had file scanning on.
+        if defaults.object(forKey: "filesEnabled") == nil {
+            defaults.set(defaults.bool(forKey: "onboarded"), forKey: "filesEnabled")
+        }
+        filesEnabled = defaults.bool(forKey: "filesEnabled")
+    }
 
     func reloadAll() {
         for root in Self.roots where filesEnabled || !Self.fileRoots.contains(root) { byRoot[root] = Self.scan(root) }
@@ -66,7 +90,8 @@ final class CatalogStore {
         if flags.contains(where: { $0 & resync != 0 }) { return reloadAll() }
         var seen = Set<String>()
         for path in paths {
-            guard let root = rootToReload(forEventPath: path, fileRoots: Self.fileRoots, appRoots: defaultAppRoots),
+            guard let root = Self.fileRootAliases[URL(filePath: path).standardizedFileURL.path]
+                    ?? rootToReload(forEventPath: path, fileRoots: Self.fileRoots, appRoots: defaultAppRoots),
                   seen.insert(root.standardizedFileURL.path).inserted else { continue }
             reload(root: root)
         }
