@@ -22,15 +22,15 @@ SONIC_SIGN_IDENTITY="Developer ID Application: Name (TEAMID)" scripts/bundle.sh
 
 Sonic emits two signpost intervals (subsystem `dev.qson.sonic`, category `launcher`):
 
-- `show`: from the shortcut handler showing the panel until its first frame is on screen.
+- `show`: from the shortcut handler showing the panel until the panel has been ordered front and committed, which is before the 0.1 s fade-in finishes.
 - `query`: from a keystroke in the search field until the results table is reloaded and laid out. The signpost message carries the result count.
 
-To record them, build with `scripts/bundle.sh` and run `build/Sonic.app`. In Instruments, start a new trace from the os_signpost template (add Allocations and CPU Profiler for memory and idle CPU), choose the running Sonic process, record while opening the panel and typing, then filter the intervals by subsystem `dev.qson.sonic`.
+To record them, build with `scripts/bundle.sh` and run `build/Sonic.app`. In Instruments, start a new trace and add the os_signpost instrument (for example in the Logging template, or added to a blank trace), choose the running Sonic process, record while opening the panel and typing, then filter the intervals by subsystem `dev.qson.sonic`.
 
 | Metric | Target | Measured |
 |---|---|---|
 | Shortcut press to window visible | under 50 ms | not yet measured |
 | Keystroke to results | under 16 ms | not yet measured |
-| Resident memory | under 80 MB | not yet measured |
+| Resident memory | under 80 MB (Activity Monitor or the VM Tracker instrument) | not yet measured |
 | CPU while idle | 0% | not yet measured |
 | Animation | opacity and transform only, under 150 ms | not yet measured |
