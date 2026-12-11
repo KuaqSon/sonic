@@ -1,176 +1,56 @@
-<div align="center">
+# Sonic
 
-<img src=".github/assets/header.svg" alt="vibe-template: one workspace, every agent, same rules" width="100%" />
-
-<a href="#-quick-start">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=20&pause=1200&color=D97757&center=true&vCenter=true&width=640&lines=Start+building+with+AI+agents+in+minutes;Plans+that+survive+between+sessions;One+rulebook+for+Claude+Code+and+Codex;Scratch+stays+local.+Decisions+get+kept." alt="Typing intro" />
-</a>
-
-<br/>
-
-<img src="https://img.shields.io/badge/Claude_Code-ready-D97757?style=for-the-badge&logo=anthropic&logoColor=white" alt="Claude Code ready" />
-<img src="https://img.shields.io/badge/Codex-ready-111111?style=for-the-badge&logo=openai&logoColor=white" alt="Codex ready" />
-<img src="https://img.shields.io/badge/Conventional_Commits-1.0.0-FE5196?style=for-the-badge&logo=conventionalcommits&logoColor=white" alt="Conventional Commits" />
-<img src="https://img.shields.io/badge/License-MIT-6E56CF?style=for-the-badge" alt="MIT License" />
-
-<br/><br/>
-
-**A starter workspace for building apps with AI coding agents.**<br/>
-Code, agent rules, decisions and scratch work each get a fixed home,<br/>
-so every session starts with the same rules and picks up where the last one stopped.
-
-[Why](#-why) · [Structure](#-structure) · [How a session flows](#-how-a-session-flows) · [Conventions](#-conventions) · [Quick start](#-quick-start)
-
-</div>
-
----
-
-## ✨ Why
-
-AI agents do their best work when the repo tells them **where things go** and **what not to touch**. Without that, plans scatter, private notes leak into code, and every session starts from zero.
-
-<table>
-<tr>
-<td width="33%" valign="top">
-
-### 🧭 One rulebook
-
-`AGENTS.md` is loaded automatically by **Codex**, and by **Claude Code** through `CLAUDE.md`. Edit the rules once and both agents follow them.
-
-</td>
-<td width="33%" valign="top">
-
-### 🔁 Resumable sessions
-
-Agents keep plans and progress logs in `docs/running/`. A fresh session, from either agent, picks up exactly where the last one stopped.
-
-</td>
-<td width="33%" valign="top">
-
-### 🗂️ Keep what matters
-
-Lasting choices become decision records in git. Scratch, private notes and generated output stay on your machine.
-
-</td>
-</tr>
-</table>
-
-## 🏗️ Structure
-
-```text
-vibe-template/
-├── 📜 AGENTS.md          shared rules for every agent (source of truth)
-├── 🤖 CLAUDE.md          imports AGENTS.md + Claude Code-only notes
-├── ⚙️  .claude/           Claude Code project settings
-├── 📦 apps/              source code, one folder per domain
-│   ├── frontend/
-│   ├── backend/
-│   └── worker/
-├── 📚 docs/
-│   ├── base/             stable project reference docs
-│   ├── decisions/        architecture decision records
-│   ├── running/          plans, specs, progress logs        🔒 local
-│   └── .private/         private notes                      🔒 local
-├── 🛠️  tools/             helper scripts
-├── 🎨 assets/            design sources: mockups, original files
-└── 🧪 var/               scratch data and generated output  🔒 local
-```
-
-| | Committed to git | Stays local 🔒 |
-|---|---|---|
-| **Code** | `apps/`, `tools/` | `var/` |
-| **Knowledge** | `docs/base/`, `docs/decisions/` | `docs/running/`, `docs/.private/` |
-| **Agent setup** | `AGENTS.md`, `CLAUDE.md`, `.claude/` | — |
+A fast, lightweight macOS launcher that replaces Spotlight on ⌘Space. It opens apps, files and folders by name, and nothing else.
 
 > [!NOTE]
-> `apps/` starts empty. `frontend`, `backend` and `worker` are only examples. Assets the app actually ships (icons, images, fonts) live inside their domain, not in `assets/`.
+> Status: design settled, implementation not started. No release yet.
 
-## 🔄 How a session flows
+## Why
 
-```mermaid
-flowchart LR
-    A(["🚀 Session starts"]) --> B{"Task already in<br/>docs/running/?"}
-    B -- yes --> C["Resume from<br/>progress log"]
-    B -- no --> D["Write a plan in<br/>docs/running/"]
-    C --> E["Build in<br/>apps/{domain}/"]
-    D --> E
-    E --> F["✅ Verify<br/>typecheck · lint · test"]
-    F --> G{"Lasting<br/>decision?"}
-    G -- yes --> H["📝 docs/decisions/<br/>NNNN-slug.md"]
-    G -- no --> I(["💾 type(scope): message"])
-    H --> I
-```
+- Spotlight blends many sources, so it is slow and its result order keeps shifting.
+- Raycast is capable but heavy.
+- Sonic trades features for speed: the window appears the moment you press the key, results land in the same frame as the keystroke, and the app costs nothing while idle.
 
-## 📐 Conventions
+## What it does
 
-> [!IMPORTANT]
-> Code must **never** reference `docs/running/` or `docs/.private/`, whether by path, import, comment, config or commit message. Code in `apps/` has to work as if those folders didn't exist.
+| | |
+|---|---|
+| **Apps** | Fuzzy search over installed apps, by localized name |
+| **Files and folders** | Top level only of `~/Desktop`, `~/Documents`, `~/Downloads` |
+| **Actions** | Enter opens, ⌘Enter reveals in Finder, ⌘C copies the path |
+| **Vietnamese** | Accent-insensitive (`tai lieu` finds `Tài liệu`), works with Telex and VNI |
+| **Ranking** | Match quality plus how often and how recently you open things; the list never reorders by itself |
 
-<details>
-<summary><b>🔒 Local-only folders</b></summary>
-<br/>
+Not included, on purpose: recursive or content search, plugins, clipboard history, snippets, calculator, AI, web search, sync, telemetry.
 
-`docs/running/`, `docs/.private/` and `var/` are git-ignored. Only their `.keep` files are tracked, so the folders survive a fresh clone while their contents never leave your machine.
+## Performance targets
 
-</details>
+| Metric | Target |
+|---|---|
+| Shortcut to window visible | < 50 ms |
+| Keystroke to results | < 16 ms (one frame) |
+| Resident memory | < 80 MB |
+| CPU while idle | 0%, no timers, no polling |
 
-<details>
-<summary><b>🔑 Secrets</b></summary>
-<br/>
+Targets only; none measured yet.
 
-Each domain keeps its own `.env` (ignored) and commits a `.env.example` that lists every variable without real values.
+## Requirements
 
-</details>
+- macOS 26 or later, Apple Silicon only.
+- Distributed as a DMG from GitHub releases. Not notarized: allow Sonic once via **System Settings → Privacy & Security → Open Anyway**. Never disable Gatekeeper system-wide.
 
-<details>
-<summary><b>💬 Commit messages</b></summary>
-<br/>
+## Stack
 
-[Conventional Commits](https://www.conventionalcommits.org/), **one subject line only**: no body, no footer, no trailers. Scope is the domain.
+Pure Swift, no third-party dependencies: AppKit for the launcher, SwiftUI for settings, a SwiftPM package under `apps/macos/`. See [decision 0001](docs/decisions/0001-pure-swift-no-rust-core.md).
 
-```text
-feat(frontend): add login form validation
-fix(worker): retry failed jobs with backoff
-feat(backend)!: drop v1 auth endpoints
-docs: add decision record for database choice
-```
+## Docs
 
-Claude Code's co-author trailer is switched off in `.claude/settings.json`.
+- [Project brief](docs/base/project-brief.md)
+- [PRD](docs/base/prd.md)
+- [Features](docs/base/features.md)
+- [Decision records](docs/decisions/)
+- [Agent rules](AGENTS.md)
 
-</details>
+## License
 
-<details>
-<summary><b>📝 Decision records</b></summary>
-<br/>
-
-`docs/decisions/NNNN-<slug>.md` with Context, Decision, Alternatives and Consequences. Accepted records are never rewritten. A new record supersedes them instead.
-
-</details>
-
-The full rulebook is in [`AGENTS.md`](AGENTS.md).
-
-## 🚀 Quick start
-
-```bash
-# 1. Create your project from this template
-gh repo create my-app --template KuaqSon/vibe-template --private --clone
-cd my-app
-
-# 2. Add your first domain
-mkdir -p apps/backend
-```
-
-Then:
-
-- [ ] Add the domain's setup, run, test and lint commands to `AGENTS.md`
-- [ ] Put the product brief and architecture overview in `docs/base/`
-- [ ] Open `claude` or `codex` and start building. Both load the rules automatically.
-
-> [!TIP]
-> Mid-task and need to switch agents? Point the new one at the task file in `docs/running/`, and it continues from the progress log.
-
-## 📄 License
-
-Released under the [MIT License](LICENSE).
-
-<img src=".github/assets/footer.svg" alt="" width="100%" />
+[MIT](LICENSE)
