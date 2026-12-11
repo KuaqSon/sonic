@@ -21,8 +21,10 @@ final class CatalogStore {
 
     /// Rescans one known root (app or file root) and replaces only its items.
     func reload(root: URL) {
-        guard Self.roots.contains(root) else { return }
-        byRoot[root] = Self.scan(root)
+        // Standardize so a trailing slash (as in file-system event paths) still matches.
+        let path = root.standardizedFileURL.path
+        guard let known = Self.roots.first(where: { $0.standardizedFileURL.path == path }) else { return }
+        byRoot[known] = Self.scan(known)
         rebuild()
     }
 

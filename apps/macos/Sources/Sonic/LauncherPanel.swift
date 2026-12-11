@@ -37,8 +37,21 @@ final class LauncherPanel: NSPanel {
     }
 
     // ⌘-shortcuts (⌘Enter, ⌘C) for the selected result; everything else goes through normal handling.
+    // There is no main menu, so standard edit shortcuts are mapped here.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        controller.handleKeyEquivalent(event) || super.performKeyEquivalent(with: event)
+        if controller.handleKeyEquivalent(event) { return true }
+        if event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command {
+            let action: Selector? = switch event.charactersIgnoringModifiers?.lowercased() {
+            case "x": #selector(NSText.cut(_:))
+            case "c": #selector(NSText.copy(_:))
+            case "v": #selector(NSText.paste(_:))
+            case "a": #selector(NSText.selectAll(_:))
+            case "z": Selector(("undo:"))
+            default: nil
+            }
+            if let action { return NSApp.sendAction(action, to: nil, from: self) }
+        }
+        return super.performKeyEquivalent(with: event)
     }
 
     func toggle() {
@@ -80,6 +93,7 @@ final class LauncherPanel: NSPanel {
     func hide() {
         // orderOut triggers resignKey, which calls hide() again; that re-entry is a no-op.
         guard isVisible else { return }
+        controller.discardMarkedText()
         orderOut(nil)
     }
 }

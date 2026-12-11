@@ -69,8 +69,16 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
 
     /// Clears the query and the list; called on every show.
     func reset() {
+        discardMarkedText()
         field.stringValue = ""
         showResults([])
+    }
+
+    /// Drops any half-composed input-method text so it cannot come back on the next show.
+    func discardMarkedText() {
+        guard let editor = field.currentEditor() else { return }
+        (editor as? NSTextView)?.unmarkText()
+        editor.inputContext?.discardMarkedText()
     }
 
     // MARK: Text field
@@ -100,7 +108,7 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
             reveal(item)
             return true
         default:
-            guard event.charactersIgnoringModifiers == "c",
+            guard event.charactersIgnoringModifiers?.lowercased() == "c",
                   (field.currentEditor()?.selectedRange.length ?? 0) == 0
             else { return false }
             NSPasteboard.general.clearContents()
@@ -139,7 +147,7 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
     }
 
     private func hidePanel() {
-        view.window?.orderOut(nil)
+        (view.window as? LauncherPanel)?.hide()
     }
 
     private func moveSelection(by delta: Int) {
@@ -154,9 +162,6 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
 
     private func showResults(_ items: [Item]) {
         results = items
-        tableView.reloadData()
-        if !items.isEmpty { select(0) }
-
         // Resize without animation, keeping the top edge fixed.
         let rows = CGFloat(min(items.count, Self.maxVisibleRows))
         let listHeight = rows * Self.rowHeight
@@ -165,11 +170,13 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
             var frame = window.frame
             frame.origin.y = frame.maxY - height
             frame.size.height = height
-            window.setFrame(frame, display: true)
+            window.setFrame(frame, display: false)
             window.invalidateShadow()
         }
         scrollView.frame = NSRect(x: 8, y: 8, width: Self.width - 16, height: listHeight)
         scrollView.isHidden = rows == 0
+        tableView.reloadData()
+        if !items.isEmpty { select(0) }
     }
 
     // MARK: Table
