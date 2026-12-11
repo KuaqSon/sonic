@@ -3,6 +3,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+if [[ $# -gt 1 || ( $# -eq 1 && "$1" != "--dmg" ) ]]; then
+    echo "usage: scripts/bundle.sh [--dmg]" >&2
+    exit 64
+fi
+
 version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Info.plist)
 swift build -c release --arch arm64
 bin=$(swift build -c release --arch arm64 --show-bin-path)

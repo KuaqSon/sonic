@@ -26,10 +26,8 @@ final class HotKey {
         guard installed == noErr else { return nil }
         let id = EventHotKeyID(signature: OSType(0x534E_4943), id: 1)  // 'SNIC'
         let registered = RegisterEventHotKey(keyCode, modifiers, id, GetApplicationEventTarget(), 0, &hotKeyRef)
-        guard registered == noErr else {
-            RemoveEventHandler(handlerRef)
-            return nil
-        }
+        // On failure deinit still runs and removes the handler.
+        guard registered == noErr else { return nil }
     }
 
     isolated deinit {

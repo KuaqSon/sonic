@@ -3,7 +3,7 @@ import AppKit
 /// The launcher window. Non-activating: it takes keyboard input without activating Sonic,
 /// so hiding it returns focus to wherever the user was.
 @MainActor
-final class LauncherPanel: NSPanel {
+final class LauncherPanel: NSPanel, NSTextFieldDelegate {
     private static let width: CGFloat = 680
     private let field = NSTextField(string: "")
 
@@ -35,6 +35,7 @@ final class LauncherPanel: NSPanel {
         field.drawsBackground = false
         field.focusRingType = .none
         field.font = .systemFont(ofSize: 22)
+        field.delegate = self
         field.frame = NSRect(x: 20, y: 16, width: Self.width - 40, height: 32)
         background.addSubview(field)
     }
@@ -46,8 +47,16 @@ final class LauncherPanel: NSPanel {
         hide()
     }
 
+    // Esc with nothing focused.
     override func cancelOperation(_ sender: Any?) {
         hide()
+    }
+
+    // Esc in the field: its field editor handles cancelOperation itself, so intercept it here.
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        guard selector == #selector(NSResponder.cancelOperation(_:)) else { return false }
+        hide()
+        return true
     }
 
     func toggle() {
@@ -86,6 +95,8 @@ final class LauncherPanel: NSPanel {
     }
 
     func hide() {
+        // orderOut triggers resignKey, which calls hide() again; that re-entry is a no-op.
+        guard isVisible else { return }
         orderOut(nil)
     }
 }
