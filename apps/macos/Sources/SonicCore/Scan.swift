@@ -45,3 +45,16 @@ public func scanApps(roots: [URL]) -> [Item] {
     }
     return items
 }
+
+/// The root to rescan for a file-system event on directory `path`, or nil to ignore it.
+/// File roots react only to themselves (children only are cataloged); app roots also react
+/// to a one-level non-`.app` subfolder. Bundle-internal paths are ignored.
+public func rootToReload(forEventPath path: String, fileRoots: [URL], appRoots: [URL]) -> URL? {
+    let url = URL(filePath: path).standardizedFileURL
+    if let hit = fileRoots.first(where: { $0.standardizedFileURL.path == url.path }) { return hit }
+    let parent = url.deletingLastPathComponent().path
+    return appRoots.first {
+        let root = $0.standardizedFileURL.path
+        return root == url.path || (root == parent && url.pathExtension != "app")
+    }
+}

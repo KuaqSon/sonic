@@ -1,3 +1,4 @@
+import CoreServices
 import Foundation
 import SonicCore
 
@@ -26,6 +27,46 @@ final class CatalogStore {
         guard let known = Self.roots.first(where: { $0.standardizedFileURL.path == path }) else { return }
         byRoot[known] = Self.scan(known)
         rebuild()
+    }
+
+    /// Follows the file system: one FSEventStream over every root, delivered on the main queue.
+    /// The store lives for the whole app, so the stream is never stopped or released.
+    func startWatching() {
+        var context = FSEventStreamContext(
+            version: 0, info: Unmanaged.passUnretained(self).toOpaque(),
+            retain: nil, release: nil, copyDescription: nil)
+        let callback: FSEventStreamCallback = { _, info, count, eventPaths, eventFlags, _ in
+            let paths = unsafeBitCast(eventPaths, to: NSArray.self) as? [String] ?? []
+            let flags = Array(UnsafeBufferPointer(start: eventFlags, count: count))
+            nonisolated(unsafe) let info = info
+            MainActor.assumeIsolated {
+                guard let info else { return }
+                Unmanaged<CatalogStore>.fromOpaque(info).takeUnretainedValue().handle(paths: paths, flags: flags)
+            }
+        }
+        // Missing roots (e.g. ~/Applications) are fine: FSEvents accepts nonexistent paths.
+        let paths = Self.roots.map(\.path) as CFArray
+        guard let stream = FSEventStreamCreate(
+            nil, callback, &context, paths, FSEventStreamEventId(kFSEventStreamEventIdSinceNow), 0.5,
+            FSEventStreamCreateFlags(kFSEventStreamCreateFlagUseCFTypes)) else {
+            NSLog("Sonic: could not create file system event stream")
+            return
+        }
+        FSEventStreamSetDispatchQueue(stream, .main)
+        if !FSEventStreamStart(stream) { NSLog("Sonic: could not start file system event stream") }
+    }
+
+    private func handle(paths: [String], flags: [FSEventStreamEventFlags]) {
+        let resync = FSEventStreamEventFlags(
+            kFSEventStreamEventFlagMustScanSubDirs | kFSEventStreamEventFlagUserDropped
+                | kFSEventStreamEventFlagKernelDropped | kFSEventStreamEventFlagRootChanged)
+        if flags.contains(where: { $0 & resync != 0 }) { return reloadAll() }
+        var seen = Set<String>()
+        for path in paths {
+            guard let root = rootToReload(forEventPath: path, fileRoots: Self.fileRoots, appRoots: defaultAppRoots),
+                  seen.insert(root.standardizedFileURL.path).inserted else { continue }
+            reload(root: root)
+        }
     }
 
     private static func scan(_ root: URL) -> [Item] {

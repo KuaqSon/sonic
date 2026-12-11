@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         catalog.reloadAll()
+        catalog.startWatching()
         let defaults = UserDefaults.standard
         let code = defaults.object(forKey: "hotKeyCode") as? Int ?? kVK_Space
         let modifiers = defaults.object(forKey: "hotKeyModifiers") as? Int ?? cmdKey
