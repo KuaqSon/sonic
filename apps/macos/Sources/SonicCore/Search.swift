@@ -1,0 +1,47 @@
+import Foundation
+
+public struct Usage: Codable, Sendable {
+    public var count: Int
+    public var lastUsed: Date
+
+    public init(count: Int, lastUsed: Date) {
+        self.count = count
+        self.lastUsed = lastUsed
+    }
+}
+
+/// min(count, 10) * 10, plus 100 if used within a day, 50 within 7 days, 20 within 30 days.
+public func usageBonus(_ u: Usage?, now: Date) -> Int {
+    guard let u else { return 0 }
+    let age = now.timeIntervalSince(u.lastUsed)
+    let day = 86400.0
+    let recency = age < day ? 100 : age < 7 * day ? 50 : age < 30 * day ? 20 : 0
+    return min(u.count, 10) * 10 + recency
+}
+
+/// Ranked search: matching apps first (up to `maxApps`), then files and folders (up to `maxFiles`).
+/// Each group is sorted by `matchScore + usageBonus` descending, ties by name ascending.
+/// `usage` is keyed by `url.path`.
+public func search(
+    query: String, in items: [Item], usage: [String: Usage], now: Date,
+    maxApps: Int = 6, maxFiles: Int = 12
+) -> [Item] {
+    let q = fold(query)
+    if q.isEmpty { return [] }
+
+    // (score, index) pairs only; no per-item allocation. Path lookup only for matches.
+    var apps: [(score: Int, index: Int)] = []
+    var others: [(score: Int, index: Int)] = []
+    for i in items.indices {
+        guard var score = matchScore(query: q, key: items[i].key) else { continue }
+        if !usage.isEmpty { score += usageBonus(usage[items[i].url.path], now: now) }
+        if items[i].kind == .app { apps.append((score, i)) } else { others.append((score, i)) }
+    }
+
+    func top(_ hits: [(score: Int, index: Int)], _ limit: Int) -> [Item] {
+        hits.sorted {
+            $0.score != $1.score ? $0.score > $1.score : items[$0.index].name < items[$1.index].name
+        }.prefix(max(limit, 0)).map { items[$0.index] }
+    }
+    return top(apps, maxApps) + top(others, maxFiles)
+}

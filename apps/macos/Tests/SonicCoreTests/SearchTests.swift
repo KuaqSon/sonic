@@ -1,0 +1,59 @@
+import Foundation
+import Testing
+@testable import SonicCore
+
+private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+private func item(_ kind: ItemKind, _ name: String) -> Item {
+    Item(kind: kind, name: name, url: URL(fileURLWithPath: "/tmp/\(name)"))
+}
+
+@Test func appsBeforeFiles() {
+    let file = item(.file, "safari-notes.txt")
+    let app = item(.app, "Safari.app")
+    let r = search(query: "saf", in: [file, app], usage: [:], now: now)
+    #expect(r.map(\.name) == ["Safari.app", "safari-notes.txt"])
+}
+
+@Test func blankQueryIsEmpty() {
+    #expect(search(query: "   ", in: [item(.app, "Safari")], usage: [:], now: now).isEmpty)
+}
+
+@Test func usageLiftsItem() {
+    let a = item(.app, "Alpha1"), b = item(.app, "Alpha2")
+    let usage = [b.url.path: Usage(count: 5, lastUsed: now)]
+    #expect(search(query: "alp", in: [a, b], usage: usage, now: now).map(\.name) == ["Alpha2", "Alpha1"])
+    #expect(search(query: "alp", in: [a, b], usage: [:], now: now).map(\.name) == ["Alpha1", "Alpha2"])
+}
+
+@Test func bonusValues() {
+    #expect(usageBonus(nil, now: now) == 0)
+    #expect(usageBonus(Usage(count: 3, lastUsed: now), now: now) == 130)
+    #expect(usageBonus(Usage(count: 99, lastUsed: now.addingTimeInterval(-40 * 86400)), now: now) == 100)
+    #expect(usageBonus(Usage(count: 0, lastUsed: now.addingTimeInterval(-3 * 86400)), now: now) == 50)
+    #expect(usageBonus(Usage(count: 0, lastUsed: now.addingTimeInterval(-20 * 86400)), now: now) == 20)
+}
+
+@Test func limits() {
+    let apps = (0..<20).map { item(.app, "App\($0)") }
+    let files = (0..<30).map { item($0 % 2 == 0 ? .file : .folder, "app-file\($0)") }
+    let r = search(query: "app", in: apps + files, usage: [:], now: now)
+    #expect(r.count == 18)
+    #expect(r.prefix(6).allSatisfy { $0.kind == .app })
+    #expect(r.dropFirst(6).allSatisfy { $0.kind != .app })
+}
+
+#if !DEBUG
+// Needs optimizations: run with `swift test -c release`.
+@Test(.timeLimit(.minutes(1))) func fiftyThousandItemsUnder16ms() {
+    let items = (0..<50_000).map { item(.file, "report-\($0)-final.pdf") }
+    _ = search(query: "rep fin", in: items, usage: [:], now: now)
+    let clock = ContinuousClock()
+    let total = clock.measure {
+        for _ in 0..<20 { _ = search(query: "rep fin", in: items, usage: [:], now: now) }
+    }
+    let average = total / 20
+    print("average search time:", average)
+    #expect(average < .milliseconds(16))
+}
+#endif
