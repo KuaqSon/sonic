@@ -37,10 +37,13 @@ final class SettingsModel {
     func refresh() {
         launchAtLogin = SMAppService.mainApp.status
         spotlightOn = spotlightHoldsCommandSpace()
+        for name in Self.folders { readable[name] = Self.isReadable(name) }
+    }
+
+    /// Whether `~/<name>` can be listed (this is what triggers the macOS permission prompt).
+    static func isReadable(_ name: String) -> Bool {
         let home = FileManager.default.homeDirectoryForCurrentUser
-        for name in Self.folders {
-            readable[name] = (try? FileManager.default.contentsOfDirectory(atPath: home.appending(path: name).path)) != nil
-        }
+        return (try? FileManager.default.contentsOfDirectory(atPath: home.appending(path: name).path)) != nil
     }
 
     func setLaunchAtLogin(_ on: Bool) {

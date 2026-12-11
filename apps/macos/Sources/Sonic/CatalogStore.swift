@@ -14,9 +14,11 @@ final class CatalogStore {
     private var byRoot: [URL: [Item]] = [:]
     /// All items, rebuilt on reload.
     private(set) var items: [Item] = []
+    /// While false, file roots are never read, so macOS shows no folder permission prompt yet.
+    var filesEnabled = true
 
     func reloadAll() {
-        for root in Self.roots { byRoot[root] = Self.scan(root) }
+        for root in Self.roots where filesEnabled || !Self.fileRoots.contains(root) { byRoot[root] = Self.scan(root) }
         rebuild()
     }
 
@@ -24,7 +26,8 @@ final class CatalogStore {
     func reload(root: URL) {
         // Standardize so a trailing slash (as in file-system event paths) still matches.
         let path = root.standardizedFileURL.path
-        guard let known = Self.roots.first(where: { $0.standardizedFileURL.path == path }) else { return }
+        guard let known = Self.roots.first(where: { $0.standardizedFileURL.path == path }),
+              filesEnabled || !Self.fileRoots.contains(known) else { return }
         byRoot[known] = Self.scan(known)
         rebuild()
     }

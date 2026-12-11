@@ -10,24 +10,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var hotKey: HotKey?
     private let settings = SettingsModel()
     private var settingsWindow: NSWindow?
+    private let onboarding = OnboardingModel()
+    private var onboardingWindow: NSWindow?
     private var recordMonitor: Any?
     /// The app that was frontmost before settings opened; gets focus back when settings closes.
     private var previousApp: NSRunningApplication?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // First run: explain before macOS asks for folder access, so only apps are scanned for now.
+        let onboarded = UserDefaults.standard.bool(forKey: "onboarded")
+        catalog.filesEnabled = onboarded
         catalog.reloadAll()
         catalog.startWatching()
         let registered = registerHotKey()
         let spotlightConflict = settings.keyCode == kVK_Space && settings.modifiers == cmdKey
             && spotlightHoldsCommandSpace()
         // The launcher cannot open in these cases, so settings is the only way in.
-        if !registered || spotlightConflict { showSettings(nil) }
+        if !onboarded { showOnboarding() } else if !registered || spotlightConflict { showSettings(nil) }
         Task { settings.updateURL = await checkForUpdate() }
     }
 
     /// Opening Sonic.app again (Finder, Spotlight, `open`) shows settings.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        showSettings(nil)
+        if UserDefaults.standard.bool(forKey: "onboarded") { showSettings(nil) } else { showOnboarding() }
         return false
     }
 
@@ -103,10 +108,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     /// Sent up the responder chain by ⌘, in the launcher panel.
     @objc func showSettings(_ sender: Any?) {
+        present(settingsWindow ?? makeSettingsWindow())
+    }
+
+    private func showOnboarding() {
+        present(onboardingWindow ?? makeOnboardingWindow())
+    }
+
+    /// Shows a window; only windows make Sonic a regular, active app.
+    private func present(_ window: NSWindow) {
         panel.hide()
-        let window = settingsWindow ?? makeSettingsWindow()
         if let front = NSWorkspace.shared.frontmostApplication, front != .current { previousApp = front }
-        // Only the settings window makes Sonic a regular, active app; the launcher never activates it.
+        // The launcher never activates the app.
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
@@ -124,8 +137,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         return window
     }
 
+    private func makeOnboardingWindow() -> NSWindow {
+        let window = SettingsWindow(contentViewController: NSHostingController(rootView: OnboardingView(model: onboarding, app: self)))
+        window.title = "Chào mừng đến với Sonic"
+        window.styleMask = [.titled, .closable]
+        window.isReleasedWhenClosed = false
+        window.delegate = self
+        window.center()
+        onboardingWindow = window
+        return window
+    }
+
+    /// Enables file scanning and reads the folders; macOS shows its permission prompts here.
+    func grantFolderAccess() {
+        catalog.filesEnabled = true
+        catalog.reloadAll()
+        onboarding.granted = true
+        onboarding.refresh()
+    }
+
+    func finishOnboarding() {
+        if !catalog.filesEnabled {  // step 2 skipped: folders are read on demand from now on
+            catalog.filesEnabled = true
+            catalog.reloadAll()
+        }
+        UserDefaults.standard.set(true, forKey: "onboarded")
+        onboardingWindow?.close()
+    }
+
     func windowDidBecomeKey(_ notification: Notification) {
-        settings.refresh()
+        if notification.object as? NSWindow === onboardingWindow { onboarding.refresh() } else { settings.refresh() }
     }
 
     /// The key monitor only sees events while Sonic is active, so recording must not outlive focus.
@@ -135,6 +176,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         stopRecording()
+        let closing = notification.object as? NSWindow
+        if [settingsWindow, onboardingWindow].contains(where: { $0 !== closing && $0?.isVisible == true }) { return }
         NSApp.setActivationPolicy(.accessory)
         if NSApp.isActive, let previousApp, !previousApp.isTerminated {
             NSApp.yieldActivation(to: previousApp)
@@ -144,7 +187,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 }
 
-/// There is no main menu, so the settings window maps ⌘W and ⌘Q itself.
+/// There is no main menu, so the settings and onboarding windows map ⌘W and ⌘Q itself.
 private final class SettingsWindow: NSWindow {
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         guard event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command else {
