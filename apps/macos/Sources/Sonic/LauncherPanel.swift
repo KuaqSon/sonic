@@ -60,6 +60,7 @@ final class LauncherPanel: NSPanel {
     }
 
     func show() {
+        let signpost = launcherSignposter.beginInterval("show")
         controller.reset()
         let mouse = NSEvent.mouseLocation
         guard let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main
@@ -71,6 +72,8 @@ final class LauncherPanel: NSPanel {
         orderFrontRegardless()
         makeKey()
         makeFirstResponder(controller.field)
+        // One-shot: runs after the current run-loop pass, which is when the first frame is committed.
+        DispatchQueue.main.async { launcherSignposter.endInterval("show", signpost) }
 
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.1

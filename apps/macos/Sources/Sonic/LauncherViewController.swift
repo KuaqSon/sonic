@@ -84,7 +84,10 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
     // MARK: Text field
 
     func controlTextDidChange(_ obj: Notification) {
+        let signpost = launcherSignposter.beginInterval("query")
         showResults(search(query: field.stringValue, in: catalog.items, usage: usage.all, now: .now))
+        tableView.layoutSubtreeIfNeeded()  // include row layout in the measured interval
+        launcherSignposter.endInterval("query", signpost, "\(self.results.count) results")
     }
 
     // Called only for keys the input method did not consume, so Enter mid-composition never lands here.
