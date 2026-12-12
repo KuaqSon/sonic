@@ -52,7 +52,7 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
         background.wantsLayer = true  // the show animation scales this layer
 
         // Search row: magnifier, field, line below.
-        let magnifier = NSImageView(frame: NSRect(x: 18, y: h - 42, width: 24, height: 24))
+        let magnifier = NSImageView(frame: NSRect(x: 16, y: h - 42, width: 24, height: 24))
         magnifier.image = Self.symbol("magnifyingglass", size: 21, weight: .semibold)
         magnifier.contentTintColor = Theme.fg2
         background.addSubview(magnifier)
@@ -66,7 +66,7 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
             string: "Tìm ứng dụng, tệp, thư mục…",
             attributes: [.font: NSFont.systemFont(ofSize: 22), .foregroundColor: Theme.fg2])
         field.delegate = self
-        field.frame = NSRect(x: 54, y: h - 45, width: w - 72, height: 30)
+        field.frame = NSRect(x: 52, y: h - 45, width: w - 68, height: 30)
         background.addSubview(field)
         background.addSubview(line(NSRect(x: 0, y: h - Self.searchHeight, width: w, height: 1)))
 
@@ -89,9 +89,10 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
         scrollView.drawsBackground = false
         scrollView.hasVerticalScroller = true
         scrollView.scrollerStyle = .overlay
-        // 4pt wider than the panel on each side: the system's 10pt row inset becomes 6pt.
-        scrollView.frame = listFrame.insetBy(dx: -4, dy: 6)
-        scrollView.scrollerInsets = NSEdgeInsets(top: 0, left: 0, bottom: 0, right: 4)
+        // 2pt wider than the panel on each side: the system's 10pt row inset becomes 8pt. Row content sits
+        // 8pt inside the selection, so everything in the panel starts 16pt from the edges.
+        scrollView.frame = listFrame.insetBy(dx: -2, dy: 6)
+        scrollView.scrollerInsets = NSEdgeInsets(top: 0, left: 0, bottom: 0, right: 2)
         background.addSubview(scrollView)
 
         message.isSelectable = false
@@ -101,10 +102,10 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
         // Footer: line above, mark and hint on the left; actions, separator and gear on the right.
         background.addSubview(line(NSRect(x: 0, y: Self.footerHeight - 1, width: w, height: 1)))
         let mark = InertHostingView(rootView: SonicMark(size: 20))
-        mark.frame = NSRect(x: 16, y: 10, width: 20, height: 20)  // the icon art has its own margin
+        mark.frame = NSRect(x: 14, y: 10, width: 20, height: 20)  // the icon art has its own margin
         background.addSubview(mark)
 
-        var x = w - 18
+        var x = w - 16
         let gear = NSButton(image: Self.symbol("gearshape", size: 14) ?? NSImage(), target: self, action: #selector(openSettings))
         gear.isBordered = false
         gear.contentTintColor = Theme.fg2
@@ -128,7 +129,7 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
             x -= button.frame.width + 16
         }
         actionViews = actionButtons + [separator]
-        hint.frame = NSRect(x: 42, y: 12, width: x + 16 - 12 - 42, height: 15)
+        hint.frame = NSRect(x: 40, y: 12, width: x + 16 - 12 - 40, height: 15)
         background.addSubview(hint)
 
         view = background
@@ -471,7 +472,7 @@ private final class HeaderCell: NSTableCellView {
         let width = LauncherViewController.width
         super.init(frame: NSRect(x: 0, y: 0, width: width, height: 26))
         identifier = Self.identifier
-        title.frame = NSRect(x: 0, y: 5, width: width, height: 15)
+        title.frame = NSRect(x: 2, y: 5, width: width - 4, height: 15)
         title.autoresizingMask = [.width]
         addSubview(title)
     }
@@ -479,7 +480,7 @@ private final class HeaderCell: NSTableCellView {
     required init?(coder: NSCoder) { fatalError("not used") }
 }
 
-/// One line: icon 28, name, parent path, kind label on the right; 10pt gaps, 6pt inside the selection (the system insets the cell that much already).
+/// One line: icon 28, name, parent path, kind label on the right; 10pt gaps, 8pt inside the selection (the system insets the cell 6pt, plus 2).
 private final class ItemCell: NSTableCellView {
     static let identifier = NSUserInterfaceItemIdentifier("item")
     private let icon = NSImageView()
@@ -529,13 +530,13 @@ private final class ItemCell: NSTableCellView {
 
     /// The name keeps its full width unless it would push into the kind label; the path takes what is left.
     private func layoutContent() {
-        icon.frame = NSRect(x: 0, y: (bounds.midY - 14).rounded(), width: 28, height: 28)
+        icon.frame = NSRect(x: 2, y: (bounds.midY - 14).rounded(), width: 28, height: 28)
         let kindWidth = Self.fitWidth(kind)
-        let kindX = bounds.width - kindWidth
+        let kindX = bounds.width - 2 - kindWidth
         place(kind, x: kindX, width: kindWidth)
-        let nameWidth = max(0, min(Self.fitWidth(name), kindX - 10 - 38))
-        place(name, x: 38, width: nameWidth)
-        let pathX = 38 + nameWidth + 10
+        let nameWidth = max(0, min(Self.fitWidth(name), kindX - 10 - 40))
+        place(name, x: 40, width: nameWidth)
+        let pathX = 40 + nameWidth + 10
         place(path, x: pathX, width: max(0, kindX - 10 - pathX))
     }
 
