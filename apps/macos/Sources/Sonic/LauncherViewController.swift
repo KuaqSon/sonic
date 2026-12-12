@@ -11,8 +11,8 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
     private static let footerHeight: CGFloat = 40
     private static let headerHeight: CGFloat = 26
     private static let rowHeight: CGFloat = 38
-    private static let fileIcon = symbol("doc", size: 17)
-    private static let folderIcon = symbol("folder", size: 17)
+    private static let fileIcon = symbol("doc", size: 20)
+    private static let folderIcon = symbol("folder", size: 20)
 
     private enum Row {
         case header(String)
@@ -54,8 +54,8 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
         background.updateBorder()
 
         // Search row: magnifier, field, line below.
-        let magnifier = NSImageView(frame: NSRect(x: 18, y: h - 40, width: 20, height: 20))
-        magnifier.image = Self.symbol("magnifyingglass", size: 18)
+        let magnifier = NSImageView(frame: NSRect(x: 18, y: h - 42, width: 24, height: 24))
+        magnifier.image = Self.symbol("magnifyingglass", size: 21, weight: .semibold)
         magnifier.contentTintColor = Theme.fg2
         background.addSubview(magnifier)
 
@@ -68,7 +68,7 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
             string: "Tìm ứng dụng, tệp, thư mục…",
             attributes: [.font: NSFont.systemFont(ofSize: 22), .foregroundColor: Theme.fg2])
         field.delegate = self
-        field.frame = NSRect(x: 50, y: h - 45, width: w - 68, height: 30)
+        field.frame = NSRect(x: 54, y: h - 45, width: w - 72, height: 30)
         background.addSubview(field)
         background.addSubview(line(NSRect(x: 0, y: h - Self.searchHeight, width: w, height: 1)))
 
@@ -369,9 +369,9 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
 
     // MARK: Builders
 
-    private static func symbol(_ name: String, size: CGFloat) -> NSImage? {
+    private static func symbol(_ name: String, size: CGFloat, weight: NSFont.Weight = .regular) -> NSImage? {
         NSImage(systemSymbolName: name, accessibilityDescription: nil)?
-            .withSymbolConfiguration(.init(pointSize: size, weight: .regular))
+            .withSymbolConfiguration(.init(pointSize: size, weight: weight))
     }
 
     private func line(_ frame: NSRect) -> NSBox {
@@ -498,9 +498,9 @@ private final class HeaderCell: NSTableCellView {
 private final class ItemCell: NSTableCellView {
     static let identifier = NSUserInterfaceItemIdentifier("item")
     private let icon = NSImageView()
-    private let name = label(size: 14, color: Theme.fg)
-    private let path = label(size: 13, color: Theme.fg2)
-    private let kind = label(size: 12, color: Theme.fg2)
+    private let name = label(size: 15, color: Theme.fg)
+    private let path = label(size: 11, color: Theme.fg2)
+    private let kind = label(size: 11, color: Theme.fg2)
 
     init() {
         super.init(frame: NSRect(x: 0, y: 0, width: LauncherViewController.width, height: 38))
@@ -528,18 +528,24 @@ private final class ItemCell: NSTableCellView {
 
     /// The name keeps its full width unless it would push into the kind label; the path takes what is left.
     private func layoutContent() {
-        icon.frame = NSRect(x: 18, y: (bounds.midY - 12).rounded(), width: 24, height: 24)
-        let kindWidth = ceil(kind.intrinsicContentSize.width)
+        icon.frame = NSRect(x: 18, y: (bounds.midY - 14).rounded(), width: 28, height: 28)
+        let kindWidth = Self.fitWidth(kind)
         let kindX = bounds.width - 18 - kindWidth
         place(kind, x: kindX, width: kindWidth)
-        let nameWidth = max(0, min(ceil(name.intrinsicContentSize.width), kindX - 10 - 52))
-        place(name, x: 52, width: nameWidth)
-        let pathX = 52 + nameWidth + 10
+        let nameWidth = max(0, min(Self.fitWidth(name), kindX - 10 - 56))
+        place(name, x: 56, width: nameWidth)
+        let pathX = 56 + nameWidth + 10
         place(path, x: pathX, width: max(0, kindX - 10 - pathX))
     }
 
+    /// Width the text needs right now. `intrinsicContentSize` can lag behind a reused cell's new text,
+    /// which truncated names that had room.
+    private static func fitWidth(_ field: NSTextField) -> CGFloat {
+        ceil(field.sizeThatFits(NSSize(width: CGFloat.greatestFiniteMagnitude, height: 38)).width) + 1
+    }
+
     private func place(_ field: NSTextField, x: CGFloat, width: CGFloat) {
-        let height = ceil(field.intrinsicContentSize.height)
+        let height = ceil(field.sizeThatFits(NSSize(width: CGFloat.greatestFiniteMagnitude, height: 38)).height)
         field.frame = NSRect(x: x, y: ((bounds.height - height) / 2).rounded(), width: width, height: height)
     }
 
@@ -548,13 +554,13 @@ private final class ItemCell: NSTableCellView {
         let truncate = NSMutableParagraphStyle()
         truncate.lineBreakMode = .byTruncatingTail
         let strong: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: 14, weight: .semibold), .foregroundColor: Theme.fg, .paragraphStyle: truncate,
+            .font: NSFont.systemFont(ofSize: 15, weight: .semibold), .foregroundColor: Theme.fg, .paragraphStyle: truncate,
         ]
         guard let range = highlightRange(query: query, in: name) else {
             return NSAttributedString(string: name, attributes: strong)
         }
         let text = NSMutableAttributedString(string: name, attributes: [
-            .font: NSFont.systemFont(ofSize: 14), .foregroundColor: Theme.fg3, .paragraphStyle: truncate,
+            .font: NSFont.systemFont(ofSize: 15), .foregroundColor: Theme.fg3, .paragraphStyle: truncate,
         ])
         text.setAttributes(strong, range: NSRange(range, in: name))
         return text
