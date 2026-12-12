@@ -23,6 +23,7 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
     private let tableView = NSTableView()
     private let scrollView = NSScrollView()
     private let message = NSTextField(wrappingLabelWithString: "")
+    private var lastSelectedRow = -1
     private let hint = label(size: 12, color: Theme.fg2)
     private var actionButtons: [NSButton] = []
     private let icons = NSCache<NSString, NSImage>()
@@ -99,7 +100,7 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
 
         // Footer: line above, mark and hint on the left; actions, separator and gear on the right.
         background.addSubview(line(NSRect(x: 0, y: Self.footerHeight - 1, width: w, height: 1)))
-        let mark = NSHostingView(rootView: SonicMark(size: 16))
+        let mark = InertHostingView(rootView: SonicMark(size: 16))
         mark.frame = NSRect(x: 18, y: 12, width: 16, height: 16)
         background.addSubview(mark)
 
@@ -330,7 +331,15 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
         if case .item = rows[row] { true } else { false }
     }
 
-    func tableViewSelectionDidChange(_ notification: Notification) { updateActions() }
+    /// A click on blank space would clear the selection; put the last item row back while results exist.
+    func tableViewSelectionDidChange(_ notification: Notification) {
+        if tableView.selectedRow >= 0 {
+            lastSelectedRow = tableView.selectedRow
+        } else if rows.indices.contains(lastSelectedRow), case .item = rows[lastSelectedRow] {
+            tableView.selectRowIndexes([lastSelectedRow], byExtendingSelection: false)
+        }
+        updateActions()
+    }
 
     func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
         SelectionRowView()
@@ -381,6 +390,7 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
         button.refusesFirstResponder = true
         button.setAccessibilityLabel(title)
         let text = label(size: 12, color: color)
+        text.setAccessibilityElement(false)  // the button's label already speaks for them
         text.stringValue = title
         var x = ceil(text.intrinsicContentSize.width)
         text.frame = NSRect(x: 0, y: 2, width: x, height: 15)
@@ -394,9 +404,11 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
             cap.cornerRadius = 5
             cap.fillColor = Theme.key
             cap.contentViewMargins = .zero
+            cap.setAccessibilityElement(false)
             let glyph = label(size: 12, color: Theme.fg3)
             glyph.stringValue = key
             glyph.alignment = .center
+            glyph.setAccessibilityElement(false)
             glyph.frame = NSRect(x: 0, y: 2, width: 20, height: 15)
             cap.contentView?.addSubview(glyph)
             button.addSubview(cap)
@@ -442,6 +454,11 @@ private final class SearchFieldCell: NSTextFieldCell {
         (editor as? NSTextView)?.insertionPointColor = Theme.accent
         return editor
     }
+}
+
+/// Hosting view that never takes mouse events, so it cannot steal focus from the search field.
+private final class InertHostingView<Content: View>: NSHostingView<Content> {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
 /// Clicks on the label or keycaps land on the button itself.

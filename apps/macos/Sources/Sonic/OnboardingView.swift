@@ -59,7 +59,7 @@ struct OnboardingView: View {
                 }
             }
             .padding(.horizontal, 28)
-            .padding(.top, 16)
+            .padding(.top, 28)
             .padding(.bottom, 20)
 
             Rectangle().fill(Color(nsColor: Theme.line)).frame(height: 1)
@@ -67,7 +67,7 @@ struct OnboardingView: View {
                 Spacer()
                 Button("Để sau") { app.postponeOnboarding() }.buttonStyle(SonicButtonStyle())
                 Button("Xong") { app.finishOnboarding() }
-                    .buttonStyle(SonicButtonStyle(prominent: true))
+                    .buttonStyle(SonicButtonStyle())
                     .keyboardShortcut(.defaultAction)
             }
             .padding(.horizontal, 28)
@@ -77,6 +77,7 @@ struct OnboardingView: View {
         .foregroundStyle(Color(nsColor: Theme.fg))
         .frame(width: 640)
         .fixedSize(horizontal: false, vertical: true)
+        .ignoresSafeArea(.container, edges: .top)  // the transparent title bar is not part of the layout
     }
 
     /// Card with a numbered circle beside its title and content.
