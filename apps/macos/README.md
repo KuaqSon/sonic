@@ -6,7 +6,8 @@ Sonic is a macOS launcher. Press a global shortcut, type, and open apps and the 
 
 - Searches apps and the files and folders directly inside `~/Desktop`, `~/Documents` and `~/Downloads`. One level only; hidden items are skipped.
 - Matching ignores case and Vietnamese diacritics, so `tai lieu` finds `Tài liệu`.
-- Keys: Enter opens, ⌘Enter reveals in Finder, ⌘C copies the path, ⌘, opens settings, Esc closes.
+- Keys: Enter opens, ⌘Enter reveals in Finder, ⌘C copies the path, ⌘, opens settings, Esc closes. With the mouse, click selects and double-click opens; the bar at the bottom has the same actions.
+- An empty search shows recently used items.
 - Does not do: recursive search, file content search, extensions, clipboard history, calculator, web search, or telemetry.
 
 ## Install
@@ -29,13 +30,13 @@ Compare the output with the SHA-256 published for that release.
 ## First run
 
 - Free ⌘Space: System Settings → Keyboard → Keyboard Shortcuts → Spotlight, then turn off "Show Spotlight search". Or pick another shortcut in Sonic's settings.
-- Grant access to Desktop, Documents and Downloads when macOS asks.
-- Settings: press ⌘, in the launcher, or open Sonic.app again.
+- Grant access to Desktop, Documents and Downloads with the "Cấp quyền" button; macOS then asks. "Để sau" closes the guide and shows it again at the next launch.
+- Settings: press ⌘, or click the gear in the launcher, or open Sonic.app again. It also opens by itself when the shortcut cannot be used. A Dock icon shows only while settings or this guide is open.
 - Quit: use the quit button ("Thoát Sonic") in settings.
 
 ## Updating
 
-Sonic does not install updates itself. Whether folder access survives an update has not been verified. Because releases are signed ad hoc, expect macOS to ask for folder access again after updating.
+Sonic checks GitHub for a newer release at launch (switch it off in settings, or press "Kiểm tra ngay") and links to the download. Sonic does not install updates itself. Whether folder access survives an update has not been verified. Because releases are signed ad hoc, expect macOS to ask for folder access again after updating.
 
 ## Build and run
 
