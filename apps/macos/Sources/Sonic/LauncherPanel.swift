@@ -4,7 +4,10 @@ import AppKit
 /// so hiding it returns focus to wherever the user was.
 @MainActor
 final class LauncherPanel: NSPanel {
+    /// UserDefaults key of the top-left point the user dragged the panel to; absent means the default place.
+    static let positionKey = "launcherTopLeft"
     private let controller: LauncherViewController
+    private var shownOrigin = NSPoint.zero
 
     init(controller: LauncherViewController) {
         self.controller = controller
@@ -20,7 +23,7 @@ final class LauncherPanel: NSPanel {
         for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
             standardWindowButton(button)?.isHidden = true
         }
-        isMovable = false
+        isMovableByWindowBackground = true  // drag any empty part of the panel
         animationBehavior = .none  // show() runs its own fade
         level = .popUpMenu
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
@@ -74,7 +77,16 @@ final class LauncherPanel: NSPanel {
         else { return }
         let signpost = launcherSignposter.beginInterval("show")  // after the guard: every begin gets its end
         let area = screen.visibleFrame
-        setFrameTopLeftPoint(NSPoint(x: area.midX - frame.width / 2, y: area.maxY - area.height / 4))
+        var topLeft = NSPoint(x: area.midX - frame.width / 2, y: area.maxY - area.height / 4)
+        // A position the user dragged the panel to wins, as long as it is still on a connected screen.
+        if let saved = UserDefaults.standard.string(forKey: Self.positionKey).map(NSPointFromString),
+           NSScreen.screens.contains(where: {
+               $0.visibleFrame.intersects(NSRect(x: saved.x, y: saved.y - frame.height, width: frame.width, height: frame.height))
+           }) {
+            topLeft = saved
+        }
+        setFrameTopLeftPoint(topLeft)
+        shownOrigin = frame.origin
 
         alphaValue = 0
         orderFrontRegardless()
@@ -107,6 +119,9 @@ final class LauncherPanel: NSPanel {
     func hide() {
         // orderOut triggers resignKey, which calls hide() again; that re-entry is a no-op.
         guard isVisible else { return }
+        if frame.origin != shownOrigin {  // the user dragged it: reopen here from now on
+            UserDefaults.standard.set(NSStringFromPoint(NSPoint(x: frame.minX, y: frame.maxY)), forKey: Self.positionKey)
+        }
         controller.discardMarkedText()
         orderOut(nil)
     }

@@ -98,6 +98,9 @@ struct SettingsView: View {
                 if model.spotlightConflict {
                     warning("Spotlight đang dùng ⌘Space. Tắt phím tắt của Spotlight trong Cài đặt hệ thống → Bàn phím → Phím tắt bàn phím, hoặc chọn phím tắt khác.")
                 }
+                LabeledContent("Vị trí cửa sổ Sonic") {
+                    Button("Đặt lại về giữa") { UserDefaults.standard.removeObject(forKey: LauncherPanel.positionKey) }
+                }
                 Toggle("Khởi động cùng máy", isOn: Binding(
                     get: { model.launchAtLogin == .enabled },
                     set: { model.setLaunchAtLogin($0) }

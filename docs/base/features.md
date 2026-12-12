@@ -22,6 +22,7 @@ This document describes how each feature behaves. Goals, performance targets, an
 - A global shortcut toggles the panel. The default is ⌘Space and it can be changed in settings.
 - The panel closes on the shortcut, on Esc, or on a click outside it.
 - It appears on every Space and above fullscreen apps, on the screen that holds the pointer.
+- It can be dragged by any empty part of the panel. After a drag it reopens at that position every time, until the position is reset in settings or that screen is disconnected; then it goes back to the default place on the pointer's screen.
 - It does not activate Sonic or take focus from the current app. Closing it returns the user to exactly where they were typing.
 - The panel has a fixed size and does not resize with the results.
 - Every time it opens, the input is empty and the list shows recently used items (see F6), or a hint when there is no history yet.
@@ -105,6 +106,7 @@ Sections, top to bottom:
 
 - **General.**
   - Global shortcut, shown as keys, with **Đổi…**. While recording it shows "Nhấn phím tắt mới…" and the button becomes **Huỷ** (Esc also cancels). A shortcut needs ⌘, ⌥ or ⌃. If the new shortcut cannot be registered, the old one stays and a warning says so. A warning also appears if the current shortcut is not registered or Spotlight still holds ⌘Space.
+  - **Đặt lại về giữa**, which forgets a dragged launcher position so the panel opens at its default place again.
   - Launch at login, as a switch. A warning appears if macOS needs the user to approve it or registering fails.
 - **Cập nhật (updates).**
   - A switch for checking for a newer version at launch. It is on by default; when off, Sonic sends no request at launch.
