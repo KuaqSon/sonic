@@ -26,7 +26,7 @@ struct OnboardingView: View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
-                    SonicMark(size: 32)
+                    SonicMark(size: 56)
                     Text("Thiết lập Sonic").font(.title.weight(.semibold))
                     Text("Hai bước, làm một lần. Sau đó bấm \(settings.shortcut) là Sonic hiện ra.")
                         .foregroundStyle(.secondary)

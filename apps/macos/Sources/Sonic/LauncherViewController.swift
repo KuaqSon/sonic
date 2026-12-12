@@ -101,8 +101,8 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
 
         // Footer: line above, mark and hint on the left; actions, separator and gear on the right.
         background.addSubview(line(NSRect(x: 0, y: Self.footerHeight - 1, width: w, height: 1)))
-        let mark = InertHostingView(rootView: SonicMark(size: 16))
-        mark.frame = NSRect(x: 18, y: 12, width: 16, height: 16)
+        let mark = InertHostingView(rootView: SonicMark(size: 20))
+        mark.frame = NSRect(x: 16, y: 10, width: 20, height: 20)  // the icon art has its own margin
         background.addSubview(mark)
 
         var x = w - 18
