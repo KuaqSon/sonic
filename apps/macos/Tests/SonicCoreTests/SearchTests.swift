@@ -63,3 +63,19 @@ private func item(_ kind: ItemKind, _ name: String) -> Item {
     let a = Item(kind: .file, name: "notes.txt", url: URL(fileURLWithPath: "/a/notes.txt"))
     #expect(search(query: "notes", in: [b, a], usage: [:], now: now).map(\.url.path) == ["/a/notes.txt", "/b/notes.txt"])
 }
+
+@Test func recentsOrderAndCaps() {
+    let now = Date(timeIntervalSince1970: 1_000_000)
+    func app(_ n: String) -> Item { Item(kind: .app, name: n, url: URL(fileURLWithPath: "/Applications/\(n).app")) }
+    func file(_ n: String) -> Item { Item(kind: .file, name: n, url: URL(fileURLWithPath: "/Users/u/Desktop/\(n)")) }
+    let apps = (0..<7).map { app("A\($0)") }
+    let files = (0..<5).map { file("f\($0).txt") }
+    var usage: [String: Usage] = [:]
+    for (i, it) in (apps + files).enumerated() {
+        usage[it.url.path] = Usage(count: 1, lastUsed: now.addingTimeInterval(Double(i)))
+    }
+    usage["/gone"] = Usage(count: 9, lastUsed: now.addingTimeInterval(999))
+    let r = recents(in: apps + files + [app("Unused")], usage: usage)
+    #expect(r.map(\.name) == ["A6", "A5", "A4", "A3", "A2", "f4.txt", "f3.txt", "f2.txt"])
+    #expect(recents(in: apps, usage: [:]).isEmpty)
+}

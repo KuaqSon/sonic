@@ -47,3 +47,18 @@ public func search(
     }
     return top(apps, maxApps) + top(others, maxFiles)
 }
+
+/// Items with usage data, most recently used first; apps (up to maxApps) then files and folders (up to maxFiles).
+public func recents(in items: [Item], usage: [String: Usage], maxApps: Int = 5, maxFiles: Int = 3) -> [Item] {
+    var used: [Item] = []
+    var lastUsed: [String: Date] = [:]
+    for it in items { if let u = usage[it.url.path] { used.append(it); lastUsed[it.url.path] = u.lastUsed } }
+    used.sort { a, b in
+        let (da, db) = (lastUsed[a.url.path]!, lastUsed[b.url.path]!)
+        if da != db { return da > db }
+        return a.name != b.name ? a.name < b.name : a.url.path < b.url.path
+    }
+    let apps: [Item] = used.filter { $0.kind == .app }
+    let others: [Item] = used.filter { $0.kind != .app }
+    return Array(apps.prefix(max(maxApps, 0))) + Array(others.prefix(max(maxFiles, 0)))
+}
