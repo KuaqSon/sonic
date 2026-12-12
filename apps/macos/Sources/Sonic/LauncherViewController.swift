@@ -68,7 +68,7 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
             string: "Tìm ứng dụng, tệp, thư mục…",
             attributes: [.font: NSFont.systemFont(ofSize: 22), .foregroundColor: Theme.fg2])
         field.delegate = self
-        field.frame = NSRect(x: 50, y: h - 43, width: w - 68, height: 26)
+        field.frame = NSRect(x: 50, y: h - 45, width: w - 68, height: 30)
         background.addSubview(field)
         background.addSubview(line(NSRect(x: 0, y: h - Self.searchHeight, width: w, height: 1)))
 

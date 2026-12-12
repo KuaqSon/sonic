@@ -26,7 +26,7 @@ struct OnboardingView: View {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
                     SonicMark(size: 28)
-                    Text("Thiết lập Sonic").font(.system(size: 24, weight: .medium))
+                    Text("Thiết lập Sonic").font(.system(size: 24, weight: .semibold))
                     Text("Hai bước, làm một lần. Sau đó bấm \(settings.shortcut) là Sonic hiện ra.")
                         .foregroundStyle(Color(nsColor: Theme.fg2))
                 }
@@ -77,7 +77,6 @@ struct OnboardingView: View {
         .foregroundStyle(Color(nsColor: Theme.fg))
         .frame(width: 640)
         .fixedSize(horizontal: false, vertical: true)
-        .ignoresSafeArea(.container, edges: .top)  // the transparent title bar is not part of the layout
     }
 
     /// Card with a numbered circle beside its title and content.
@@ -89,7 +88,7 @@ struct OnboardingView: View {
                 .frame(width: 26, height: 26)
                 .background(Color(nsColor: Theme.key), in: Circle())
             VStack(alignment: .leading, spacing: 10) {
-                Text(title).font(.system(size: 15, weight: .medium))
+                Text(title).font(.system(size: 15, weight: .semibold))
                 content()
                     .foregroundStyle(Color(nsColor: Theme.fg2))
                     .fixedSize(horizontal: false, vertical: true)

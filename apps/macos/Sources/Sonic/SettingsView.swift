@@ -191,7 +191,7 @@ struct SettingsView: View {
     private func group(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Color(nsColor: Theme.fg2))
             VStack(spacing: 0) { content() }
                 .background(Color(nsColor: Theme.card), in: RoundedRectangle(cornerRadius: 10))
@@ -221,7 +221,7 @@ struct SettingsView: View {
         return HStack(spacing: 4) {
             ForEach(Array(keys.enumerated()), id: \.offset) { _, key in
                 Text(key)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Color(nsColor: Theme.fg3))
                     .padding(.horizontal, 6)
                     .frame(minWidth: 22, minHeight: 22)

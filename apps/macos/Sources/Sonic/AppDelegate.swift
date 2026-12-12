@@ -125,6 +125,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func showOnboarding() {
+        onboarding.granted = catalog.filesEnabled  // consent given earlier; no probing happens otherwise
+        onboarding.refresh()
         present(onboardingWindow ?? makeOnboardingWindow())
     }
 
@@ -146,15 +148,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func makeOnboardingWindow() -> NSWindow {
-        let window = makeWindow(title: "Chào mừng đến với Sonic", root: OnboardingView(model: onboarding, settings: settings, app: self))
+        let window = makeWindow(title: "Chào mừng đến với Sonic", root: OnboardingView(model: onboarding, settings: settings, app: self), ignoresSafeArea: true)
         window.titleVisibility = .hidden
         onboardingWindow = window
         return window
     }
 
-    private func makeWindow(title: String, root: some View) -> NSWindow {
+    private func makeWindow(title: String, root: some View, ignoresSafeArea: Bool = false) -> NSWindow {
         let content = root.background(VisualEffectBackground().ignoresSafeArea())
-        let window = UtilityWindow(contentViewController: NSHostingController(rootView: content))
+        let host = NSHostingController(rootView: content)
+        if ignoresSafeArea { host.safeAreaRegions = [] }  // window height = content height, no title-bar inset
+        let window = UtilityWindow(contentViewController: host)
         window.title = title
         // Content runs under a transparent title bar; only the close button stays.
         window.styleMask = [.titled, .closable, .fullSizeContentView]
