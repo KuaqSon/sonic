@@ -89,9 +89,9 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
         scrollView.drawsBackground = false
         scrollView.hasVerticalScroller = true
         scrollView.scrollerStyle = .overlay
-        // 6pt wider than the panel on each side: the system's 10pt row inset becomes 4pt.
-        scrollView.frame = listFrame.insetBy(dx: -6, dy: 6)
-        scrollView.scrollerInsets = NSEdgeInsets(top: 0, left: 0, bottom: 0, right: 6)
+        // 4pt wider than the panel on each side: the system's 10pt row inset becomes 6pt.
+        scrollView.frame = listFrame.insetBy(dx: -4, dy: 6)
+        scrollView.scrollerInsets = NSEdgeInsets(top: 0, left: 0, bottom: 0, right: 4)
         background.addSubview(scrollView)
 
         message.isSelectable = false
@@ -471,7 +471,7 @@ private final class HeaderCell: NSTableCellView {
         let width = LauncherViewController.width
         super.init(frame: NSRect(x: 0, y: 0, width: width, height: 26))
         identifier = Self.identifier
-        title.frame = NSRect(x: -2, y: 5, width: width, height: 15)
+        title.frame = NSRect(x: 0, y: 5, width: width, height: 15)
         title.autoresizingMask = [.width]
         addSubview(title)
     }
@@ -479,7 +479,7 @@ private final class HeaderCell: NSTableCellView {
     required init?(coder: NSCoder) { fatalError("not used") }
 }
 
-/// One line: icon 28, name, parent path, kind label on the right; 10pt gaps, 4pt inside the selection (the system insets the cell 6pt, hence the -2 offsets).
+/// One line: icon 28, name, parent path, kind label on the right; 10pt gaps, 6pt inside the selection (the system insets the cell that much already).
 private final class ItemCell: NSTableCellView {
     static let identifier = NSUserInterfaceItemIdentifier("item")
     private let icon = NSImageView()
@@ -529,13 +529,13 @@ private final class ItemCell: NSTableCellView {
 
     /// The name keeps its full width unless it would push into the kind label; the path takes what is left.
     private func layoutContent() {
-        icon.frame = NSRect(x: -2, y: (bounds.midY - 14).rounded(), width: 28, height: 28)
+        icon.frame = NSRect(x: 0, y: (bounds.midY - 14).rounded(), width: 28, height: 28)
         let kindWidth = Self.fitWidth(kind)
-        let kindX = bounds.width + 2 - kindWidth
+        let kindX = bounds.width - kindWidth
         place(kind, x: kindX, width: kindWidth)
-        let nameWidth = max(0, min(Self.fitWidth(name), kindX - 10 - 36))
-        place(name, x: 36, width: nameWidth)
-        let pathX = 36 + nameWidth + 10
+        let nameWidth = max(0, min(Self.fitWidth(name), kindX - 10 - 38))
+        place(name, x: 38, width: nameWidth)
+        let pathX = 38 + nameWidth + 10
         place(path, x: pathX, width: max(0, kindX - 10 - pathX))
     }
 
