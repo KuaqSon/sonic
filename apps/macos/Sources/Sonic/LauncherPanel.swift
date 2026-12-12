@@ -9,7 +9,7 @@ final class LauncherPanel: NSPanel {
     init(controller: LauncherViewController) {
         self.controller = controller
         super.init(
-            contentRect: NSRect(x: 0, y: 0, width: LauncherViewController.width, height: 64),
+            contentRect: NSRect(x: 0, y: 0, width: LauncherViewController.width, height: LauncherViewController.height),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -70,7 +70,7 @@ final class LauncherPanel: NSPanel {
 
         alphaValue = 0
         orderFrontRegardless()
-        invalidateShadow()  // the frame was sized while hidden
+        invalidateShadow()  // shadow follows the rounded content
         makeKey()
         makeFirstResponder(controller.field)
         // One-shot approximation of the first frame: the panel is ordered front and its content committed;

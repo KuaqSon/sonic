@@ -1,21 +1,36 @@
 import AppKit
 import SonicCore
+import SwiftUI
 
-/// Search field plus results table. Searches synchronously on every text change.
+/// Search row, sectioned list and action bar in a fixed-size frame. Searches synchronously on every text change.
 @MainActor
 final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTableViewDataSource, NSTableViewDelegate {
-    static let width: CGFloat = 680
-    private static let fieldHeight: CGFloat = 64
-    private static let rowHeight: CGFloat = 44
-    private static let maxVisibleRows = 8
+    static let width: CGFloat = 750
+    static let height: CGFloat = 475
+    private static let searchHeight: CGFloat = 60
+    private static let footerHeight: CGFloat = 40
+    private static let headerHeight: CGFloat = 26
+    private static let rowHeight: CGFloat = 38
+    private static let fileIcon = symbol("doc", size: 17)
+    private static let folderIcon = symbol("folder", size: 17)
 
-    let field = NSTextField(string: "")
+    private enum Row {
+        case header(String)
+        case item(Item)
+    }
+
+    let field: NSTextField = SearchField(string: "")
     private let tableView = NSTableView()
     private let scrollView = NSScrollView()
+    private let message = NSTextField(wrappingLabelWithString: "")
+    private let hint = label(size: 12, color: Theme.fg2)
+    private var actionButtons: [NSButton] = []
     private let icons = NSCache<NSString, NSImage>()
     private let catalog: CatalogStore
     private let usage: UsageStore
-    private var results: [Item] = []
+    private var rows: [Row] = []
+    private var itemCount = 0
+    private var query = ""
 
     init(catalog: CatalogStore, usage: UsageStore) {
         self.catalog = catalog
@@ -26,25 +41,39 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
     required init?(coder: NSCoder) { fatalError("not used") }
 
     override func loadView() {
-        let background = NSVisualEffectView(frame: NSRect(x: 0, y: 0, width: Self.width, height: Self.fieldHeight))
+        let (w, h) = (Self.width, Self.height)
+        let background = LauncherBackground(frame: NSRect(x: 0, y: 0, width: w, height: h))
         background.material = .popover
         background.blendingMode = .behindWindow
         background.state = .active
         background.wantsLayer = true
-        background.layer?.cornerRadius = 16
+        background.layer?.cornerRadius = 18
         background.layer?.masksToBounds = true
+        background.layer?.borderWidth = 1
+        background.updateBorder()
+
+        // Search row: magnifier, field, line below.
+        let magnifier = NSImageView(frame: NSRect(x: 18, y: h - 40, width: 20, height: 20))
+        magnifier.image = Self.symbol("magnifyingglass", size: 18)
+        magnifier.contentTintColor = Theme.fg2
+        background.addSubview(magnifier)
 
         field.isBordered = false
         field.drawsBackground = false
         field.focusRingType = .none
         field.font = .systemFont(ofSize: 22)
+        field.textColor = Theme.fg
+        field.placeholderAttributedString = NSAttributedString(
+            string: "Tìm ứng dụng, tệp, thư mục…",
+            attributes: [.font: NSFont.systemFont(ofSize: 22), .foregroundColor: Theme.fg2])
         field.delegate = self
-        field.frame = NSRect(x: 20, y: 16, width: Self.width - 40, height: 32)
-        field.autoresizingMask = [.minYMargin]  // stays pinned to the top as the panel grows
+        field.frame = NSRect(x: 50, y: h - 43, width: w - 68, height: 26)
         background.addSubview(field)
+        background.addSubview(line(NSRect(x: 0, y: h - Self.searchHeight, width: w, height: 1)))
 
+        // List: everything between the search row and the footer, 6pt padding top and bottom.
         let column = NSTableColumn(identifier: .init("item"))
-        column.width = Self.width - 16
+        column.width = w
         tableView.addTableColumn(column)
         tableView.headerView = nil
         tableView.rowHeight = Self.rowHeight
@@ -55,23 +84,58 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
         tableView.dataSource = self
         tableView.delegate = self
         tableView.target = self
-        tableView.action = #selector(rowClicked)
+        tableView.doubleAction = #selector(rowDoubleClicked)  // a single click only selects
 
         scrollView.documentView = tableView
         scrollView.drawsBackground = false
         scrollView.hasVerticalScroller = true
         scrollView.scrollerStyle = .overlay
-        scrollView.isHidden = true
+        scrollView.frame = listFrame.insetBy(dx: 0, dy: 6)
         background.addSubview(scrollView)
+
+        message.isSelectable = false
+        message.isHidden = true
+        background.addSubview(message)
+
+        // Footer: line above, mark and hint on the left; actions, separator and gear on the right.
+        background.addSubview(line(NSRect(x: 0, y: Self.footerHeight - 1, width: w, height: 1)))
+        let mark = NSHostingView(rootView: SonicMark(size: 16))
+        mark.frame = NSRect(x: 18, y: 12, width: 16, height: 16)
+        background.addSubview(mark)
+
+        var x = w - 18
+        let gear = NSButton(image: Self.symbol("gearshape", size: 14) ?? NSImage(), target: self, action: #selector(openSettings))
+        gear.isBordered = false
+        gear.contentTintColor = Theme.fg2
+        gear.refusesFirstResponder = true
+        gear.setAccessibilityLabel("Mở cài đặt Sonic")
+        gear.frame = NSRect(x: x - 20, y: 10, width: 20, height: 20)
+        background.addSubview(gear)
+        x -= 20 + 12
+        background.addSubview(line(NSRect(x: x - 1, y: 12, width: 1, height: 16)))
+        x -= 1 + 12
+
+        actionButtons = [
+            actionButton("Mở", keys: ["↵"], color: Theme.fg, action: #selector(openSelected)),
+            actionButton("Hiện trong Finder", keys: ["⌘", "↵"], color: Theme.fg2, action: #selector(revealSelected)),
+            actionButton("Sao chép đường dẫn", keys: ["⌘", "C"], color: Theme.fg2, action: #selector(copySelected)),
+        ]
+        for button in actionButtons.reversed() {
+            button.frame.origin = NSPoint(x: x - button.frame.width, y: 10)
+            background.addSubview(button)
+            x -= button.frame.width + 16
+        }
+        hint.frame = NSRect(x: 42, y: 12, width: x + 16 - 12 - 42, height: 15)
+        background.addSubview(hint)
 
         view = background
     }
 
-    /// Clears the query and the list; called on every show.
+    /// Clears the query and shows the empty-query state (recents or the hint message); called on every show.
     func reset() {
         discardMarkedText()
         field.stringValue = ""
-        showResults([])
+        update()
     }
 
     /// Drops any half-composed input-method text so it cannot come back on the next show.
@@ -85,9 +149,9 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
 
     func controlTextDidChange(_ obj: Notification) {
         let signpost = launcherSignposter.beginInterval("query")
-        showResults(search(query: field.stringValue, in: catalog.items, usage: usage.all, now: .now))
+        update()
         tableView.layoutSubtreeIfNeeded()  // include row layout in the measured interval
-        launcherSignposter.endInterval("query", signpost, "\(self.results.count) results")
+        launcherSignposter.endInterval("query", signpost, "\(self.itemCount) results")
     }
 
     // Called only for keys the input method did not consume, so Enter mid-composition never lands here.
@@ -114,8 +178,7 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
             guard event.charactersIgnoringModifiers?.lowercased() == "c",
                   (field.currentEditor()?.selectedRange.length ?? 0) == 0
             else { return false }
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(item.url.path, forType: .string)
+            copyPath(item)
             return true
         }
     }
@@ -123,11 +186,23 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
     // MARK: Actions
 
     private var selected: Item? {
-        results.indices.contains(tableView.selectedRow) ? results[tableView.selectedRow] : nil
+        guard rows.indices.contains(tableView.selectedRow), case .item(let item) = rows[tableView.selectedRow]
+        else { return nil }
+        return item
     }
 
-    @objc private func rowClicked() {
-        if results.indices.contains(tableView.clickedRow) { open(results[tableView.clickedRow]) }
+    @objc private func rowDoubleClicked() {
+        guard rows.indices.contains(tableView.clickedRow), case .item(let item) = rows[tableView.clickedRow]
+        else { return }
+        open(item)
+    }
+
+    @objc private func openSelected() { if let item = selected { open(item) } }
+    @objc private func revealSelected() { if let item = selected { reveal(item) } }
+    @objc private func copySelected() { if let item = selected { copyPath(item) } }
+
+    @objc private func openSettings() {
+        NSApp.sendAction(#selector(AppDelegate.showSettings(_:)), to: nil, from: self)
     }
 
     private func open(_ item: Item) {
@@ -149,118 +224,322 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
         usage.record(item)
     }
 
+    private func copyPath(_ item: Item) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(item.url.path, forType: .string)
+    }
+
     private func hidePanel() {
         (view.window as? LauncherPanel)?.hide()
     }
 
+    /// Moves to the next item row in that direction, skipping headers; stays put at either end.
     private func moveSelection(by delta: Int) {
-        guard !results.isEmpty else { return }
-        select(max(0, min(results.count - 1, tableView.selectedRow + delta)))
+        var row = tableView.selectedRow + delta
+        while rows.indices.contains(row) {
+            if case .item = rows[row] { return select(row) }
+            row += delta
+        }
     }
 
     private func select(_ row: Int) {
         tableView.selectRowIndexes([row], byExtendingSelection: false)
+        if row > 0, case .header = rows[row - 1] { tableView.scrollRowToVisible(row - 1) }  // keep its header in view
         tableView.scrollRowToVisible(row)
     }
 
-    private func showResults(_ items: [Item]) {
-        results = items
-        // Resize without animation, keeping the top edge fixed.
-        let rows = CGFloat(min(items.count, Self.maxVisibleRows))
-        let listHeight = rows * Self.rowHeight
-        let height = Self.fieldHeight + (rows > 0 ? listHeight + 8 : 0)
-        if let window = view.window, window.frame.height != height {
-            var frame = window.frame
-            frame.origin.y = frame.maxY - height
-            frame.size.height = height
-            window.setFrame(frame, display: false)
-            window.invalidateShadow()
+    private func updateActions() {
+        let enabled = selected != nil
+        for button in actionButtons {
+            button.isEnabled = enabled
+            button.alphaValue = enabled ? 1 : 0.4
         }
-        scrollView.frame = NSRect(x: 8, y: 8, width: Self.width - 16, height: listHeight)
-        scrollView.isHidden = rows == 0
+    }
+
+    // MARK: States
+
+    private var listFrame: NSRect {
+        NSRect(x: 0, y: Self.footerHeight, width: Self.width, height: Self.height - Self.searchHeight - Self.footerHeight)
+    }
+
+    /// Rebuilds the list for the current query: recents when it is empty, search results otherwise.
+    private func update() {
+        query = field.stringValue
+        let empty = fold(query).isEmpty
+        let items = empty
+            ? recents(in: catalog.items, usage: usage.all)
+            : search(query: query, in: catalog.items, usage: usage.all, now: .now)
+        let apps = items.filter { $0.kind == .app }
+        let others = items.filter { $0.kind != .app }
+        rows = []
+        if !apps.isEmpty { rows += [.header(empty ? "Ứng dụng gần đây" : "Ứng dụng")] + apps.map(Row.item) }
+        if !others.isEmpty { rows += [.header(empty ? "Tệp và thư mục gần đây" : "Tệp và thư mục")] + others.map(Row.item) }
+        itemCount = items.count
+
+        switch (empty, items.isEmpty) {
+        case (true, true):
+            hint.stringValue = ""
+            showMessage(nil, "Gõ để tìm ứng dụng, tệp, thư mục")
+        case (true, false):
+            hint.stringValue = "Gần đây · ↑↓ để chọn"
+        case (false, true):
+            hint.stringValue = "Gõ không dấu cũng khớp"
+            showMessage(
+                "Không có kết quả cho “\(query)”",
+                "Sonic chỉ tìm ứng dụng và các mục nằm ngay trong Desktop, Documents, Downloads.")
+        case (false, false):
+            hint.stringValue = "\(items.count) kết quả · ↑↓ để chọn"
+        }
+        message.isHidden = !items.isEmpty
+
         tableView.reloadData()
-        if !items.isEmpty { select(0) }
+        if items.isEmpty { tableView.deselectAll(nil) } else { select(1) }  // row 0 is always a header
+        updateActions()
+    }
+
+    /// Centers an optional title (15 semibold) over a detail line (13, secondary) in the list area.
+    private func showMessage(_ title: String?, _ detail: String) {
+        let center = NSMutableParagraphStyle()
+        center.alignment = .center
+        center.paragraphSpacing = 6
+        let text = NSMutableAttributedString()
+        if let title {
+            text.append(NSAttributedString(string: title + "\n", attributes: [
+                .font: NSFont.systemFont(ofSize: 15, weight: .semibold), .foregroundColor: Theme.fg, .paragraphStyle: center,
+            ]))
+        }
+        text.append(NSAttributedString(string: detail, attributes: [
+            .font: NSFont.systemFont(ofSize: 13), .foregroundColor: Theme.fg2, .paragraphStyle: center,
+        ]))
+        message.attributedStringValue = text
+        let list = listFrame
+        let width = list.width - 80
+        let height = ceil(message.sizeThatFits(NSSize(width: width, height: list.height)).height)
+        message.frame = NSRect(x: 40, y: (list.midY - height / 2).rounded(), width: width, height: height)
     }
 
     // MARK: Table
 
-    func numberOfRows(in tableView: NSTableView) -> Int { results.count }
+    func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
+
+    func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
+        if case .header = rows[row] { Self.headerHeight } else { Self.rowHeight }
+    }
+
+    func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool {
+        if case .item = rows[row] { true } else { false }
+    }
+
+    func tableViewSelectionDidChange(_ notification: Notification) { updateActions() }
 
     func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
-        EmphasizedRowView()
+        SelectionRowView()
     }
 
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
-        let cell = tableView.makeView(withIdentifier: ResultCell.identifier, owner: nil) as? ResultCell
-            ?? ResultCell()
-        let item = results[row]
-        let key = item.url.path as NSString
-        if icons.object(forKey: key) == nil {
-            icons.setObject(NSWorkspace.shared.icon(forFile: item.url.path), forKey: key)
+        switch rows[row] {
+        case .header(let title):
+            let cell = tableView.makeView(withIdentifier: HeaderCell.identifier, owner: nil) as? HeaderCell ?? HeaderCell()
+            cell.title.stringValue = title
+            return cell
+        case .item(let item):
+            let cell = tableView.makeView(withIdentifier: ItemCell.identifier, owner: nil) as? ItemCell ?? ItemCell()
+            switch item.kind {
+            case .app:
+                let key = item.url.path as NSString
+                if icons.object(forKey: key) == nil {
+                    icons.setObject(NSWorkspace.shared.icon(forFile: item.url.path), forKey: key)
+                }
+                cell.configure(item, query: query, icon: icons.object(forKey: key), tint: nil)
+            case .file: cell.configure(item, query: query, icon: Self.fileIcon, tint: Theme.fg2)
+            case .folder: cell.configure(item, query: query, icon: Self.folderIcon, tint: Theme.fg2)
+            }
+            return cell
         }
-        cell.configure(item, icon: icons.object(forKey: key))
-        return cell
+    }
+
+    // MARK: Builders
+
+    private static func symbol(_ name: String, size: CGFloat) -> NSImage? {
+        NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: size, weight: .regular))
+    }
+
+    private func line(_ frame: NSRect) -> NSBox {
+        let box = NSBox(frame: frame)
+        box.boxType = .custom
+        box.titlePosition = .noTitle
+        box.borderWidth = 0
+        box.fillColor = Theme.line
+        return box
+    }
+
+    /// Label followed by one 20×20 keycap per key; the whole group is one click target.
+    private func actionButton(_ title: String, keys: [String], color: NSColor, action: Selector) -> NSButton {
+        let button = ActionButton(title: "", target: self, action: action)
+        button.isBordered = false
+        button.refusesFirstResponder = true
+        button.setAccessibilityLabel(title)
+        let text = label(size: 12, color: color)
+        text.stringValue = title
+        var x = ceil(text.intrinsicContentSize.width)
+        text.frame = NSRect(x: 0, y: 2, width: x, height: 15)
+        button.addSubview(text)
+        x += 6
+        for key in keys {
+            let cap = NSBox(frame: NSRect(x: x, y: 0, width: 20, height: 20))
+            cap.boxType = .custom
+            cap.titlePosition = .noTitle
+            cap.borderWidth = 0
+            cap.cornerRadius = 5
+            cap.fillColor = Theme.key
+            cap.contentViewMargins = .zero
+            let glyph = label(size: 12, color: Theme.fg3)
+            glyph.stringValue = key
+            glyph.alignment = .center
+            glyph.frame = NSRect(x: 0, y: 2, width: 20, height: 15)
+            cap.contentView?.addSubview(glyph)
+            button.addSubview(cap)
+            x += 24
+        }
+        button.frame = NSRect(x: 0, y: 0, width: x - 4, height: 20)
+        return button
     }
 }
 
-/// The table is never first responder, so force the accent selection color.
-private final class EmphasizedRowView: NSTableRowView {
-    override var isEmphasized: Bool {
-        get { true }
+@MainActor
+private func label(size: CGFloat, weight: NSFont.Weight = .regular, color: NSColor) -> NSTextField {
+    let label = NSTextField(labelWithString: "")
+    label.font = .systemFont(ofSize: size, weight: weight)
+    label.textColor = color
+    label.lineBreakMode = .byTruncatingTail
+    return label
+}
+
+/// Blurred, rounded window background; its border is a layer color, so refresh it when the appearance changes.
+private final class LauncherBackground: NSVisualEffectView {
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        updateBorder()
+    }
+
+    func updateBorder() {
+        effectiveAppearance.performAsCurrentDrawingAppearance { layer?.borderColor = Theme.edge.cgColor }
+    }
+}
+
+/// Search field whose field editor draws the caret in the accent color.
+private final class SearchField: NSTextField {
+    override class var cellClass: AnyClass? {
+        get { SearchFieldCell.self }
         set {}
     }
 }
 
-private final class ResultCell: NSTableCellView {
-    static let identifier = NSUserInterfaceItemIdentifier("result")
-    private let icon = NSImageView()
-    private let name = NSTextField(labelWithString: "")
-    private let kind = NSTextField(labelWithString: "")
-    private let path = NSTextField(labelWithString: "")
+private final class SearchFieldCell: NSTextFieldCell {
+    override func setUpFieldEditorAttributes(_ textObj: NSText) -> NSText {
+        let editor = super.setUpFieldEditorAttributes(textObj)
+        (editor as? NSTextView)?.insertionPointColor = Theme.accent
+        return editor
+    }
+}
+
+/// Clicks on the label or keycaps land on the button itself.
+private final class ActionButton: NSButton {
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        super.hitTest(point) == nil ? nil : self
+    }
+}
+
+/// Rounded accent selection inset 8pt; no system highlight, text colors stay as set.
+private final class SelectionRowView: NSTableRowView {
+    override var interiorBackgroundStyle: NSView.BackgroundStyle { .normal }
+
+    override func drawSelection(in dirtyRect: NSRect) {
+        Theme.selection.setFill()
+        NSBezierPath(roundedRect: bounds.insetBy(dx: 8, dy: 0), xRadius: 9, yRadius: 9).fill()
+    }
+}
+
+private final class HeaderCell: NSTableCellView {
+    static let identifier = NSUserInterfaceItemIdentifier("header")
+    let title = label(size: 12, weight: .semibold, color: Theme.fg2)
 
     init() {
-        let width = LauncherViewController.width - 16  // the single column's width
-        super.init(frame: NSRect(x: 0, y: 0, width: width, height: 44))
+        let width = LauncherViewController.width
+        super.init(frame: NSRect(x: 0, y: 0, width: width, height: 26))
         identifier = Self.identifier
+        title.frame = NSRect(x: 18, y: 5, width: width - 36, height: 15)
+        title.autoresizingMask = [.width]
+        addSubview(title)
+    }
 
-        icon.frame = NSRect(x: 12, y: 8, width: 28, height: 28)
+    required init?(coder: NSCoder) { fatalError("not used") }
+}
+
+/// One line: icon 24, name, parent path, kind label on the right; 10pt gaps, 18pt from the edges.
+private final class ItemCell: NSTableCellView {
+    static let identifier = NSUserInterfaceItemIdentifier("item")
+    private let icon = NSImageView()
+    private let name = label(size: 14, color: Theme.fg)
+    private let path = label(size: 13, color: Theme.fg2)
+    private let kind = label(size: 12, color: Theme.fg2)
+
+    init() {
+        super.init(frame: NSRect(x: 0, y: 0, width: LauncherViewController.width, height: 38))
+        identifier = Self.identifier
         icon.imageScaling = .scaleProportionallyUpOrDown
-
-        name.font = .systemFont(ofSize: 14)
-        name.lineBreakMode = .byTruncatingTail
-        name.frame = NSRect(x: 52, y: 13, width: width - 164, height: 18)
-        name.autoresizingMask = [.width]
-
-        kind.font = .systemFont(ofSize: 11)
-        kind.textColor = .secondaryLabelColor
-        kind.alignment = .right
-        kind.frame = NSRect(x: width - 100, y: 14, width: 88, height: 16)
-        kind.autoresizingMask = [.minXMargin]
-
-        path.font = .systemFont(ofSize: 11)
-        path.textColor = .secondaryLabelColor
-        path.lineBreakMode = .byTruncatingMiddle
-        path.frame = NSRect(x: 52, y: 5, width: width - 164, height: 15)
-        path.autoresizingMask = [.width]
-
-        [icon, name, kind, path].forEach(addSubview)
+        [icon, name, path, kind].forEach(addSubview)
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
-    func configure(_ item: Item, icon image: NSImage?) {
+    func configure(_ item: Item, query: String, icon image: NSImage?, tint: NSColor?) {
         icon.image = image
-        name.stringValue = item.name
-        switch item.kind {
-        case .app:
-            kind.stringValue = "Ứng dụng"
-            path.isHidden = true
-            name.frame.origin.y = 13
-        case .file, .folder:
-            kind.stringValue = item.kind == .file ? "Tệp" : "Thư mục"
-            path.isHidden = false
-            path.stringValue = (item.url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath
-            name.frame.origin.y = 21
+        icon.contentTintColor = tint
+        name.attributedStringValue = Self.highlighted(item.name, query: query)
+        path.stringValue = item.kind == .app
+            ? "" : (item.url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath
+        kind.stringValue = kindLabel(for: item)
+        layoutContent()
+    }
+
+    override func resizeSubviews(withOldSize oldSize: NSSize) {
+        super.resizeSubviews(withOldSize: oldSize)
+        layoutContent()
+    }
+
+    /// The name keeps its full width unless it would push into the kind label; the path takes what is left.
+    private func layoutContent() {
+        icon.frame = NSRect(x: 18, y: (bounds.midY - 12).rounded(), width: 24, height: 24)
+        let kindWidth = ceil(kind.intrinsicContentSize.width)
+        let kindX = bounds.width - 18 - kindWidth
+        place(kind, x: kindX, width: kindWidth)
+        let nameWidth = max(0, min(ceil(name.intrinsicContentSize.width), kindX - 10 - 52))
+        place(name, x: 52, width: nameWidth)
+        let pathX = 52 + nameWidth + 10
+        place(path, x: pathX, width: max(0, kindX - 10 - pathX))
+    }
+
+    private func place(_ field: NSTextField, x: CGFloat, width: CGFloat) {
+        let height = ceil(field.intrinsicContentSize.height)
+        field.frame = NSRect(x: x, y: ((bounds.height - height) / 2).rounded(), width: width, height: height)
+    }
+
+    /// The contiguous match in semibold fg, the rest in fg3; the whole name semibold fg when there is none.
+    private static func highlighted(_ name: String, query: String) -> NSAttributedString {
+        let truncate = NSMutableParagraphStyle()
+        truncate.lineBreakMode = .byTruncatingTail
+        let strong: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 14, weight: .semibold), .foregroundColor: Theme.fg, .paragraphStyle: truncate,
+        ]
+        guard let range = highlightRange(query: query, in: name) else {
+            return NSAttributedString(string: name, attributes: strong)
         }
+        let text = NSMutableAttributedString(string: name, attributes: [
+            .font: NSFont.systemFont(ofSize: 14), .foregroundColor: Theme.fg3, .paragraphStyle: truncate,
+        ])
+        text.setAttributes(strong, range: NSRange(range, in: name))
+        return text
     }
 }
