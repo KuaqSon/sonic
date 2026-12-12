@@ -246,6 +246,17 @@ struct SettingsView: View {
     }
 
     private func status(_ text: String, icon: String? = nil, color: NSColor) -> some View {
+        StatusLabel(text: text, icon: icon, color: color)
+    }
+}
+
+/// Status text with an optional leading SF Symbol, tinted with a theme color.
+struct StatusLabel: View {
+    let text: String
+    var icon: String?
+    let color: NSColor
+
+    var body: some View {
         HStack(spacing: 4) {
             if let icon { Image(systemName: icon) }
             Text(text)
@@ -255,7 +266,7 @@ struct SettingsView: View {
 }
 
 /// Secondary button (28 high, radius 7, `key` fill); `prominent` fills it with the accent instead.
-private struct SonicButtonStyle: ButtonStyle {
+struct SonicButtonStyle: ButtonStyle {
     var prominent = false
     @Environment(\.isEnabled) private var isEnabled
 

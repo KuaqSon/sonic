@@ -146,7 +146,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func makeOnboardingWindow() -> NSWindow {
-        let window = makeWindow(title: "Chào mừng đến với Sonic", root: OnboardingView(model: onboarding, app: self))
+        let window = makeWindow(title: "Chào mừng đến với Sonic", root: OnboardingView(model: onboarding, settings: settings, app: self))
         window.titleVisibility = .hidden
         onboardingWindow = window
         return window
@@ -180,6 +180,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func finishOnboarding() {
         UserDefaults.standard.set(true, forKey: "onboarded")
         // Settings first: while it is visible, closing the guide keeps the remembered previous app.
+        showSettingsIfUnreachable()
+        onboardingWindow?.close()
+    }
+
+    /// "Để sau": closes the guide without marking it done, so it shows again at the next launch.
+    func postponeOnboarding() {
         showSettingsIfUnreachable()
         onboardingWindow?.close()
     }
