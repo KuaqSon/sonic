@@ -31,7 +31,7 @@ Compare the output with the SHA-256 published for that release.
 
 - Free ⌘Space: System Settings → Keyboard → Keyboard Shortcuts → Spotlight, then turn off "Show Spotlight search". Or pick another shortcut in Sonic's settings.
 - Grant access to Desktop, Documents and Downloads with the "Cấp quyền" button; macOS then asks. "Để sau" closes the guide and shows it again at the next launch.
-- Settings: press ⌘, or click the gear in the launcher, or open Sonic.app again. It also opens by itself when the shortcut cannot be used. A Dock icon shows only while settings or this guide is open.
+- Settings: press ⌘, or click the gear in the launcher, or open Sonic.app again (until the guide is finished with "Xong", this shows the guide instead). It also opens by itself when the shortcut cannot be used. A Dock icon shows only while settings or this guide is open.
 - Quit: use the quit button ("Thoát Sonic") in settings.
 
 ## Updating

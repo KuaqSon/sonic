@@ -113,7 +113,7 @@ Sections, top to bottom:
 - **Quyền đọc thư mục (folder access).** One row per folder (Desktop, Documents, Downloads) showing allowed, denied (with a button to the Privacy settings page), or not yet granted. While file search is off, a **Cấp quyền** button turns it on and triggers the macOS prompts. A denied folder is skipped and Sonic keeps working.
 - **Thoát Sonic.** Quits Sonic.
 
-Settings opens by itself at launch when the shortcut cannot be used (not registered, or Spotlight holds ⌘Space), since the launcher cannot be reached otherwise. It also opens when Sonic.app is opened again while running, or ⌘, in the launcher, or the gear button. Closing it returns focus to the app that was in front before.
+Settings opens by itself at launch when the shortcut cannot be used (not registered, or Spotlight holds ⌘Space), since the launcher cannot be reached otherwise. It also opens when Sonic.app is opened again while running (before the first-run guide is finished with Xong, the guide shows instead), or ⌘, in the launcher, or the gear button. Closing it returns focus to the app that was in front before.
 
 ## Not features
 
