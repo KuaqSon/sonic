@@ -534,9 +534,9 @@ private final class ItemCell: NSTableCellView {
         let kindWidth = Self.fitWidth(kind)
         let kindX = bounds.width - 2 - kindWidth
         place(kind, x: kindX, width: kindWidth)
-        let nameWidth = max(0, min(Self.fitWidth(name), kindX - 10 - 40))
-        place(name, x: 40, width: nameWidth)
-        let pathX = 40 + nameWidth + 10
+        let nameWidth = max(0, min(Self.fitWidth(name), kindX - 10 - 36))
+        place(name, x: 36, width: nameWidth)  // 8pt after the icon, counting the label's own 2pt padding
+        let pathX = 36 + nameWidth + 10
         place(path, x: pathX, width: max(0, kindX - 10 - pathX))
     }
 
