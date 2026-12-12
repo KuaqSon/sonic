@@ -10,10 +10,18 @@ final class LauncherPanel: NSPanel {
         self.controller = controller
         super.init(
             contentRect: NSRect(x: 0, y: 0, width: LauncherViewController.width, height: LauncherViewController.height),
-            styleMask: [.borderless, .nonactivatingPanel],
+            // A titled window with its title bar hidden: the system draws the corners, border and shadow.
+            styleMask: [.titled, .fullSizeContentView, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
+        titleVisibility = .hidden
+        titlebarAppearsTransparent = true
+        for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            standardWindowButton(button)?.isHidden = true
+        }
+        isMovable = false
+        animationBehavior = .none  // show() runs its own fade
         level = .popUpMenu
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         hidesOnDeactivate = false

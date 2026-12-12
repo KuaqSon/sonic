@@ -43,15 +43,12 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
 
     override func loadView() {
         let (w, h) = (Self.width, Self.height)
-        let background = LauncherBackground(frame: NSRect(x: 0, y: 0, width: w, height: h))
+        // Corners, border and shadow come from the system window frame (see LauncherPanel).
+        let background = NSVisualEffectView(frame: NSRect(x: 0, y: 0, width: w, height: h))
         background.material = .popover
         background.blendingMode = .behindWindow
         background.state = .active
-        background.wantsLayer = true
-        background.layer?.cornerRadius = 18
-        background.layer?.masksToBounds = true
-        background.layer?.borderWidth = 1
-        background.updateBorder()
+        background.wantsLayer = true  // the show animation scales this layer
 
         // Search row: magnifier, field, line below.
         let magnifier = NSImageView(frame: NSRect(x: 18, y: h - 42, width: 24, height: 24))
@@ -79,7 +76,7 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
         tableView.headerView = nil
         tableView.rowHeight = Self.rowHeight
         tableView.intercellSpacing = .zero
-        tableView.style = .fullWidth
+        tableView.style = .inset  // system row insets and rounded selection
         tableView.backgroundColor = .clear
         tableView.refusesFirstResponder = true  // keep typing focus in the field
         tableView.dataSource = self
@@ -428,18 +425,6 @@ private func label(size: CGFloat, weight: NSFont.Weight = .regular, color: NSCol
     return label
 }
 
-/// Blurred, rounded window background; its border is a layer color, so refresh it when the appearance changes.
-private final class LauncherBackground: NSVisualEffectView {
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        updateBorder()
-    }
-
-    func updateBorder() {
-        effectiveAppearance.performAsCurrentDrawingAppearance { layer?.borderColor = Theme.edge.cgColor }
-    }
-}
-
 /// Search field whose field editor draws the caret in the accent color.
 private final class SearchField: NSTextField {
     override class var cellClass: AnyClass? {
@@ -468,13 +453,11 @@ private final class ActionButton: NSButton {
     }
 }
 
-/// Rounded accent selection inset 8pt; no system highlight, text colors stay as set.
+/// System selection. The table is never first responder, so force the active (accent) look.
 private final class SelectionRowView: NSTableRowView {
-    override var interiorBackgroundStyle: NSView.BackgroundStyle { .normal }
-
-    override func drawSelection(in dirtyRect: NSRect) {
-        Theme.selection.setFill()
-        NSBezierPath(roundedRect: bounds.insetBy(dx: 8, dy: 0), xRadius: 9, yRadius: 9).fill()
+    override var isEmphasized: Bool {
+        get { true }
+        set {}
     }
 }
 
@@ -486,7 +469,7 @@ private final class HeaderCell: NSTableCellView {
         let width = LauncherViewController.width
         super.init(frame: NSRect(x: 0, y: 0, width: width, height: 26))
         identifier = Self.identifier
-        title.frame = NSRect(x: 18, y: 5, width: width - 36, height: 15)
+        title.frame = NSRect(x: 8, y: 5, width: width - 16, height: 15)
         title.autoresizingMask = [.width]
         addSubview(title)
     }
@@ -494,7 +477,7 @@ private final class HeaderCell: NSTableCellView {
     required init?(coder: NSCoder) { fatalError("not used") }
 }
 
-/// One line: icon 24, name, parent path, kind label on the right; 10pt gaps, 18pt from the edges.
+/// One line: icon 28, name, parent path, kind label on the right; 10pt gaps, 8pt inside the inset row.
 private final class ItemCell: NSTableCellView {
     static let identifier = NSUserInterfaceItemIdentifier("item")
     private let icon = NSImageView()
@@ -511,10 +494,26 @@ private final class ItemCell: NSTableCellView {
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
+    private var shown: (name: String, query: String, tinted: Bool) = ("", "", false)
+
+    /// White content on the accent selection, system label colors otherwise.
+    override var backgroundStyle: NSView.BackgroundStyle {
+        didSet { applyColors() }
+    }
+
+    private func applyColors() {
+        let selected = backgroundStyle == .emphasized
+        let secondary: NSColor = selected ? .alternateSelectedControlTextColor : Theme.fg2
+        name.attributedStringValue = Self.highlighted(shown.name, query: shown.query, selected: selected)
+        path.textColor = secondary
+        kind.textColor = secondary
+        icon.contentTintColor = shown.tinted ? secondary : nil
+    }
+
     func configure(_ item: Item, query: String, icon image: NSImage?, tint: NSColor?) {
         icon.image = image
-        icon.contentTintColor = tint
-        name.attributedStringValue = Self.highlighted(item.name, query: query)
+        shown = (item.name, query, tint != nil)
+        applyColors()
         path.stringValue = item.kind == .app
             ? "" : (item.url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath
         kind.stringValue = kindLabel(for: item)
@@ -528,13 +527,13 @@ private final class ItemCell: NSTableCellView {
 
     /// The name keeps its full width unless it would push into the kind label; the path takes what is left.
     private func layoutContent() {
-        icon.frame = NSRect(x: 18, y: (bounds.midY - 14).rounded(), width: 28, height: 28)
+        icon.frame = NSRect(x: 8, y: (bounds.midY - 14).rounded(), width: 28, height: 28)
         let kindWidth = Self.fitWidth(kind)
-        let kindX = bounds.width - 18 - kindWidth
+        let kindX = bounds.width - 8 - kindWidth
         place(kind, x: kindX, width: kindWidth)
-        let nameWidth = max(0, min(Self.fitWidth(name), kindX - 10 - 56))
-        place(name, x: 56, width: nameWidth)
-        let pathX = 56 + nameWidth + 10
+        let nameWidth = max(0, min(Self.fitWidth(name), kindX - 10 - 46))
+        place(name, x: 46, width: nameWidth)
+        let pathX = 46 + nameWidth + 10
         place(path, x: pathX, width: max(0, kindX - 10 - pathX))
     }
 
@@ -550,17 +549,19 @@ private final class ItemCell: NSTableCellView {
     }
 
     /// The contiguous match in semibold fg, the rest in fg3; the whole name semibold fg when there is none.
-    private static func highlighted(_ name: String, query: String) -> NSAttributedString {
+    private static func highlighted(_ name: String, query: String, selected: Bool) -> NSAttributedString {
         let truncate = NSMutableParagraphStyle()
         truncate.lineBreakMode = .byTruncatingTail
         let strong: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: 15, weight: .semibold), .foregroundColor: Theme.fg, .paragraphStyle: truncate,
+            .font: NSFont.systemFont(ofSize: 15, weight: .semibold), .paragraphStyle: truncate,
+            .foregroundColor: selected ? NSColor.alternateSelectedControlTextColor : Theme.fg,
         ]
         guard let range = highlightRange(query: query, in: name) else {
             return NSAttributedString(string: name, attributes: strong)
         }
         let text = NSMutableAttributedString(string: name, attributes: [
-            .font: NSFont.systemFont(ofSize: 15), .foregroundColor: Theme.fg3, .paragraphStyle: truncate,
+            .font: NSFont.systemFont(ofSize: 15), .paragraphStyle: truncate,
+            .foregroundColor: selected ? NSColor.alternateSelectedControlTextColor : Theme.fg3,
         ])
         text.setAttributes(strong, range: NSRange(range, in: name))
         return text
