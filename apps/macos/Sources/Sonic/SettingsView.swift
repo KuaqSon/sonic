@@ -75,21 +75,19 @@ struct SettingsView: View {
     private static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
     private static let privacyURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")
 
+    // Stock grouped form and controls, so the window follows the system's current look.
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            group("Chung") {
-                row {
-                    Text("Phím tắt gọi Sonic")
-                    Spacer()
+        Form {
+            Section("Chung") {
+                LabeledContent("Phím tắt gọi Sonic") {
                     if model.isRecording {
-                        Text("Nhấn phím tắt mới…").foregroundStyle(Color(nsColor: Theme.fg2))
+                        Text("Nhấn phím tắt mới…")
                     } else {
                         keycaps
                     }
                     Button(model.isRecording ? "Huỷ" : "Đổi…") {
                         model.isRecording ? app.stopRecording() : app.startRecording()
                     }
-                    .buttonStyle(SonicButtonStyle())
                 }
                 if let rejected = model.rejectedShortcut {
                     warning("Không đăng ký được \(rejected), vẫn dùng \(model.shortcut).")
@@ -100,117 +98,69 @@ struct SettingsView: View {
                 if model.spotlightConflict {
                     warning("Spotlight đang dùng ⌘Space. Tắt phím tắt của Spotlight trong Cài đặt hệ thống → Bàn phím → Phím tắt bàn phím, hoặc chọn phím tắt khác.")
                 }
-                divider
-                row {
-                    Text("Khởi động cùng máy")
-                    Spacer()
-                    toggle("Khởi động cùng máy", isOn: Binding(
-                        get: { model.launchAtLogin == .enabled },
-                        set: { model.setLaunchAtLogin($0) }
-                    ))
-                }
+                Toggle("Khởi động cùng máy", isOn: Binding(
+                    get: { model.launchAtLogin == .enabled },
+                    set: { model.setLaunchAtLogin($0) }
+                ))
                 if model.launchAtLogin == .requiresApproval {
                     warning("Cần cho phép Sonic trong Cài đặt hệ thống → Cài đặt chung → Mục đăng nhập.")
                 }
                 if let error = model.loginError { warning(error) }
             }
 
-            group("Cập nhật") {
-                row {
-                    Text("Kiểm tra bản mới khi khởi động")
-                    Spacer()
-                    toggle("Kiểm tra bản mới khi khởi động", isOn: $model.checkUpdates)
-                }
-                divider
-                row {
-                    Text("Phiên bản \(Self.version)")
-                    Spacer()
+            Section("Cập nhật") {
+                Toggle("Kiểm tra bản mới khi khởi động", isOn: $model.checkUpdates)
+                LabeledContent("Phiên bản \(Self.version)") {
                     switch model.update {
-                    case .upToDate?: status("Đang dùng bản mới nhất", icon: "checkmark", color: Theme.ok)
+                    case .upToDate?: StatusLabel(text: "Đang dùng bản mới nhất", icon: "checkmark.circle.fill", color: .green)
                     case .available(let version, let url)?:
-                        status("Có bản \(version)", color: Theme.fg)
-                        Button("Tải về") { NSWorkspace.shared.open(url) }.buttonStyle(SonicButtonStyle(prominent: true))
-                    case .failed?: status("Không kiểm tra được", icon: "exclamationmark.triangle.fill", color: Theme.warn)
+                        Text("Có bản \(version)")
+                        Button("Tải về") { NSWorkspace.shared.open(url) }.buttonStyle(.borderedProminent)
+                    case .failed?: StatusLabel(text: "Không kiểm tra được", icon: "exclamationmark.triangle.fill", color: .orange)
                     case nil: EmptyView()
                     }
-                    Button("Kiểm tra ngay") { app.checkUpdateNow() }
-                        .buttonStyle(SonicButtonStyle())
-                        .disabled(model.isCheckingUpdate)
+                    Button("Kiểm tra ngay") { app.checkUpdateNow() }.disabled(model.isCheckingUpdate)
                 }
             }
 
-            VStack(alignment: .leading, spacing: 8) {
-                group("Quyền đọc thư mục") {
-                    ForEach(Array(SettingsModel.folders.enumerated()), id: \.element) { index, name in
-                        if index > 0 { divider }
-                        row {
-                            Image(systemName: "folder").foregroundStyle(Color(nsColor: Theme.fg2))
-                            Text(name)
-                            Spacer()
-                            switch model.filesEnabled ? model.readable[name] : nil {
-                            case true?: status("Đã cho phép", icon: "checkmark", color: Theme.ok)
-                            case false?:
-                                status("Bị từ chối", icon: "exclamationmark.triangle.fill", color: Theme.warn)
-                                Button("Mở System Settings") {
-                                    if let url = Self.privacyURL { NSWorkspace.shared.open(url) }
-                                }
-                                .buttonStyle(SonicButtonStyle())
-                            case nil: status("Chưa cấp quyền", color: Theme.fg2)
+            Section {
+                ForEach(SettingsModel.folders, id: \.self) { name in
+                    LabeledContent {
+                        switch model.filesEnabled ? model.readable[name] : nil {
+                        case true?: StatusLabel(text: "Đã cho phép", icon: "checkmark.circle.fill", color: .green)
+                        case false?:
+                            StatusLabel(text: "Bị từ chối", icon: "exclamationmark.triangle.fill", color: .orange)
+                            Button("Mở System Settings") {
+                                if let url = Self.privacyURL { NSWorkspace.shared.open(url) }
                             }
+                        case nil: Text("Chưa cấp quyền")
                         }
-                    }
-                    if !model.filesEnabled {
-                        divider
-                        row {
-                            Spacer()
-                            Button("Cấp quyền") { app.grantFolderAccess() }.buttonStyle(SonicButtonStyle(prominent: true))
-                        }
+                    } label: {
+                        Label(name, systemImage: "folder")
                     }
                 }
+                if !model.filesEnabled {
+                    LabeledContent("Sonic chưa được đọc ba thư mục này.") {
+                        Button("Cấp quyền") { app.grantFolderAccess() }.buttonStyle(.borderedProminent)
+                    }
+                }
+            } header: {
+                Text("Quyền đọc thư mục")
+            } footer: {
                 Text("Thư mục bị từ chối sẽ được bỏ qua, Sonic vẫn chạy bình thường.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Color(nsColor: Theme.fg2))
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            HStack {
-                Spacer()
-                Button("Thoát Sonic") { NSApp.terminate(nil) }.buttonStyle(SonicButtonStyle())
+            Section {
+                HStack {
+                    Spacer()
+                    Button("Thoát Sonic") { NSApp.terminate(nil) }
+                }
             }
         }
-        .font(.system(size: 13))
-        .foregroundStyle(Color(nsColor: Theme.fg))
-        .padding(.vertical, 20)
-        .padding(.horizontal, 24)
-        .frame(width: 620)
+        .formStyle(.grouped)
+        .frame(width: 540)
         .fixedSize(horizontal: false, vertical: true)
-    }
-
-    // MARK: Building blocks
-
-    /// Group title, then a card holding its rows.
-    private func group(_ title: String, @ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Color(nsColor: Theme.fg2))
-            VStack(spacing: 0) { content() }
-                .background(Color(nsColor: Theme.card), in: RoundedRectangle(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color(nsColor: Theme.line)))
-        }
-    }
-
-    private func row(@ViewBuilder content: () -> some View) -> some View {
-        HStack(spacing: 10) { content() }
-            .padding(.horizontal, 14)
-            .frame(minHeight: 44)
-    }
-
-    private var divider: some View {
-        Rectangle().fill(Color(nsColor: Theme.line)).frame(height: 1).padding(.leading, 14)
-    }
-
-    private func toggle(_ label: String, isOn: Binding<Bool>) -> some View {
-        Toggle(label, isOn: isOn).labelsHidden().toggleStyle(.switch).tint(Color(nsColor: Theme.accent))
     }
 
     /// One keycap per modifier, then one for the key.
@@ -221,63 +171,36 @@ struct SettingsView: View {
         return HStack(spacing: 4) {
             ForEach(Array(keys.enumerated()), id: \.offset) { _, key in
                 Text(key)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color(nsColor: Theme.fg3))
+                    .font(.callout.weight(.medium))
+                    .foregroundStyle(.primary)
                     .padding(.horizontal, 6)
                     .frame(minWidth: 22, minHeight: 22)
-                    .background(Color(nsColor: Theme.key), in: RoundedRectangle(cornerRadius: 6))
+                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(shortcut)
     }
 
-    /// Warning line inside a card, right under the row it belongs to.
+    /// Warning line right under the row it belongs to.
     private func warning(_ text: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Image(systemName: "exclamationmark.triangle.fill")
-            Text(text).fixedSize(horizontal: false, vertical: true)
-        }
-        .font(.system(size: 12))
-        .foregroundStyle(Color(nsColor: Theme.warn))
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 14)
-        .padding(.bottom, 10)
-    }
-
-    private func status(_ text: String, icon: String? = nil, color: NSColor) -> some View {
-        StatusLabel(text: text, icon: icon, color: color)
+        Label(text, systemImage: "exclamationmark.triangle.fill")
+            .font(.callout)
+            .foregroundStyle(.orange)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-/// Status text with an optional leading SF Symbol, tinted with a theme color.
+/// Status text with an optional leading SF Symbol; the symbol carries the color, the text stays readable.
 struct StatusLabel: View {
     let text: String
     var icon: String?
-    let color: NSColor
+    let color: Color
 
     var body: some View {
         HStack(spacing: 4) {
-            if let icon { Image(systemName: icon) }
+            if let icon { Image(systemName: icon).foregroundStyle(color) }
             Text(text)
         }
-        .foregroundStyle(Color(nsColor: color))
-    }
-}
-
-/// Secondary button (28 high, radius 7, `key` fill); `prominent` fills it with the accent instead.
-struct SonicButtonStyle: ButtonStyle {
-    var prominent = false
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 13))
-            .foregroundStyle(prominent ? Color(red: 0x0b / 255, green: 0x12 / 255, blue: 0x20 / 255) : Color(nsColor: Theme.fg))
-            .padding(.horizontal, 12)
-            .frame(height: 28)
-            .background(Color(nsColor: prominent ? Theme.accent : Theme.key), in: RoundedRectangle(cornerRadius: 7))
-            .contentShape(RoundedRectangle(cornerRadius: 7))
-            .opacity(!isEnabled ? 0.5 : configuration.isPressed ? 0.75 : 1)
     }
 }

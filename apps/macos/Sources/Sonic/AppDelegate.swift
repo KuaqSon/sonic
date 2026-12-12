@@ -148,21 +148,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func makeOnboardingWindow() -> NSWindow {
-        let window = makeWindow(title: "Chào mừng đến với Sonic", root: OnboardingView(model: onboarding, settings: settings, app: self), ignoresSafeArea: true)
-        window.titleVisibility = .hidden
+        let root = OnboardingView(model: onboarding, settings: settings, app: self)
+        let window = makeWindow(title: "Chào mừng đến với Sonic", root: root, hidesTitleBar: true)
         onboardingWindow = window
         return window
     }
 
-    private func makeWindow(title: String, root: some View, ignoresSafeArea: Bool = false) -> NSWindow {
-        let content = root.background(VisualEffectBackground().ignoresSafeArea())
-        let host = NSHostingController(rootView: content)
-        if ignoresSafeArea { host.safeAreaRegions = [] }  // window height = content height, no title-bar inset
+    /// A standard system window; `hidesTitleBar` lets the content run to the top, keeping only the close button.
+    private func makeWindow(title: String, root: some View, hidesTitleBar: Bool = false) -> NSWindow {
+        let host = NSHostingController(rootView: root)
+        if hidesTitleBar { host.safeAreaRegions = [] }  // window height = content height, no title-bar inset
         let window = UtilityWindow(contentViewController: host)
         window.title = title
-        // Content runs under a transparent title bar; only the close button stays.
-        window.styleMask = [.titled, .closable, .fullSizeContentView]
-        window.titlebarAppearsTransparent = true
+        window.styleMask = hidesTitleBar ? [.titled, .closable, .fullSizeContentView] : [.titled, .closable]
+        if hidesTitleBar {
+            window.titlebarAppearsTransparent = true
+            window.titleVisibility = .hidden
+        }
         window.standardWindowButton(.miniaturizeButton)?.isHidden = true
         window.standardWindowButton(.zoomButton)?.isHidden = true
         window.isReleasedWhenClosed = false
@@ -235,17 +237,4 @@ private final class UtilityWindow: NSWindow {
         }
         return true
     }
-}
-
-/// Behind-window blur used as the background of the settings and onboarding windows.
-private struct VisualEffectBackground: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let view = NSVisualEffectView()
-        view.material = .underWindowBackground
-        view.blendingMode = .behindWindow
-        view.state = .followsWindowActiveState
-        return view
-    }
-
-    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {}
 }
