@@ -47,7 +47,7 @@ This document describes how each feature behaves. Goals, performance targets, an
 
 The list is split into titled groups (apps, then files and folders). Group titles cannot be selected and ↑ / ↓ skip them. The first result is selected as soon as the list changes. In the name of each result, the part that matches the query is emphasized (when the query matches a contiguous stretch of the name).
 
-An action bar at the bottom shows the three actions with their keys and a settings button. The actions apply to the selected result and are dimmed when nothing is selected. With a query that matches nothing, the list shows "no results" with the query and a note that Sonic only searches apps and the items directly inside Desktop, Documents and Downloads.
+An action bar at the bottom shows the three actions with their keys and a settings button. The actions apply to the selected result and are shown only while a result is selected. With a query that matches nothing, the list shows "no results" with the query and a note that Sonic only searches apps and the items directly inside Desktop, Documents and Downloads.
 
 | Key | Action |
 |---|---|
