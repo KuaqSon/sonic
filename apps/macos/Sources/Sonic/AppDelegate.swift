@@ -23,7 +23,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         catalog.startWatching()
         registerHotKey()
         if !onboarded { showOnboarding() } else { showSettingsIfUnreachable() }
-        Task { settings.updateURL = await checkForUpdate() }
+        if settings.checkUpdates { checkUpdateNow() }
+    }
+
+    /// Checks GitHub for a newer release; the settings window shows the result.
+    func checkUpdateNow() {
+        guard !settings.isCheckingUpdate else { return }
+        settings.isCheckingUpdate = true
+        Task {
+            settings.update = await checkForUpdate()
+            settings.isCheckingUpdate = false
+        }
     }
 
     /// The launcher cannot open when the hotkey is unregistered or Spotlight holds ⌘Space, so settings is the only way in.
@@ -137,14 +147,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private func makeOnboardingWindow() -> NSWindow {
         let window = makeWindow(title: "Chào mừng đến với Sonic", root: OnboardingView(model: onboarding, app: self))
+        window.titleVisibility = .hidden
         onboardingWindow = window
         return window
     }
 
     private func makeWindow(title: String, root: some View) -> NSWindow {
-        let window = UtilityWindow(contentViewController: NSHostingController(rootView: root))
+        let content = root.background(VisualEffectBackground().ignoresSafeArea())
+        let window = UtilityWindow(contentViewController: NSHostingController(rootView: content))
         window.title = title
-        window.styleMask = [.titled, .closable]
+        // Content runs under a transparent title bar; only the close button stays.
+        window.styleMask = [.titled, .closable, .fullSizeContentView]
+        window.titlebarAppearsTransparent = true
+        window.standardWindowButton(.miniaturizeButton)?.isHidden = true
+        window.standardWindowButton(.zoomButton)?.isHidden = true
         window.isReleasedWhenClosed = false
         window.delegate = self
         window.center()
@@ -209,4 +225,17 @@ private final class UtilityWindow: NSWindow {
         }
         return true
     }
+}
+
+/// Behind-window blur used as the background of the settings and onboarding windows.
+private struct VisualEffectBackground: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.material = .underWindowBackground
+        view.blendingMode = .behindWindow
+        view.state = .followsWindowActiveState
+        return view
+    }
+
+    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {}
 }
