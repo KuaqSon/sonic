@@ -163,3 +163,4 @@ docs/.private/*
 !docs/.private/.keep
 var/*
 !var/.keep
+.DS_Store
