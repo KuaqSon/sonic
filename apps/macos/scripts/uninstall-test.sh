@@ -24,6 +24,7 @@ rm -rf \
 # A release DMG left mounted would otherwise be reused by the next test.
 [[ -d /Volumes/Sonic ]] && hdiutil detach -quiet /Volumes/Sonic
 
-# The login item belongs to the deleted bundle and macOS drops it with the app. If "Sonic" still shows in
-# System Settings > General > Login Items, remove it there; `sfltool resetbtm` would reset every app's items.
+# Not removed: the login item record. macOS keeps it, still enabled, after the app is deleted, so a reinstall
+# may start with launch at login already on. Remove "Sonic" by hand in System Settings > General > Login Items;
+# the only command for it, `sfltool resetbtm`, resets every app's login items.
 echo "Sonic removed."
