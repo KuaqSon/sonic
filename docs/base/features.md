@@ -102,12 +102,14 @@ Either way, settings opens afterwards if the shortcut cannot be used (see F8).
 
 ## F8. Settings
 
+The settings window and the first-run guide open in the middle of the screen.
+
 Sections, top to bottom:
 
 - **General.**
   - Global shortcut, shown as keys, with **Change…**. While recording it shows "Press a new shortcut…" and the button becomes **Cancel** (Esc also cancels). A shortcut needs ⌘, ⌥ or ⌃. If the new shortcut cannot be registered, the old one stays and a warning says so. A warning also appears if the current shortcut is not registered or Spotlight still holds ⌘Space.
   - **Reset to Center**, which forgets a dragged launcher position so the panel opens at its default place again.
-  - Launch at login, as a switch. A warning appears if macOS needs the user to approve it or registering fails.
+  - Launch at login, as a switch. It is on by default: Sonic registers itself the first time it runs, and turning the switch off sticks. A warning appears if macOS needs the user to approve it or registering fails.
 - **Updates.**
   - A switch for checking for a newer version at launch. It is on by default; when off, Sonic sends no request at launch.
   - The current version and **Check Now**, which checks now (disabled while a check runs). The result, from either a launch check or this button, is one of: up to date; a newer version is available, with **Download** opening its GitHub release page; or the check failed.

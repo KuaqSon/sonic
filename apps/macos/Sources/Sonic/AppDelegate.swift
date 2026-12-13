@@ -22,6 +22,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         catalog.reloadAll()
         catalog.startWatching()
         registerHotKey()
+        // Launch at login is on by default: registered once, so turning it off in settings sticks.
+        if !UserDefaults.standard.bool(forKey: "launchAtLoginDefaulted") {
+            UserDefaults.standard.set(true, forKey: "launchAtLoginDefaulted")
+            settings.setLaunchAtLogin(true)
+        }
         if !onboarded { showOnboarding() } else { showSettingsIfUnreachable() }
         if settings.checkUpdates { checkUpdateNow() }
     }
@@ -137,6 +142,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // The launcher never activates the app.
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
+        if !window.isVisible, let screen = NSScreen.main {
+            // Exact middle of the screen; `center()` sits above it and runs before the content has its size.
+            window.layoutIfNeeded()
+            let area = screen.visibleFrame, size = window.frame.size
+            window.setFrameOrigin(NSPoint(x: area.midX - size.width / 2, y: area.midY - size.height / 2))
+        }
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
     }
@@ -169,7 +180,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.standardWindowButton(.zoomButton)?.isHidden = true
         window.isReleasedWhenClosed = false
         window.delegate = self
-        window.center()
         return window
     }
 
