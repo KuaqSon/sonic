@@ -3,7 +3,7 @@
 A fast, lightweight macOS launcher that replaces Spotlight on ⌘Space. It opens apps, files and folders by name, and nothing else.
 
 > [!NOTE]
-> Status: design settled, implementation not started. No release yet.
+> Status: implemented. No release yet.
 
 ## Why
 
@@ -32,7 +32,7 @@ Not included, on purpose: recursive or content search, plugins, clipboard histor
 | Resident memory | < 80 MB |
 | CPU while idle | 0%, no timers, no polling |
 
-Targets only; none measured yet.
+Targets; only the search time is covered by a test so far.
 
 ## Requirements
 
@@ -41,14 +41,12 @@ Targets only; none measured yet.
 
 ## Stack
 
-Pure Swift, no third-party dependencies: AppKit for the launcher, SwiftUI for settings, a SwiftPM package under `apps/macos/`. See [decision 0001](docs/decisions/0001-pure-swift-no-rust-core.md).
+Pure Swift, no third-party dependencies: AppKit for the launcher, SwiftUI for settings, a SwiftPM package under `apps/macos/`.
 
 ## Docs
 
 - [Project brief](docs/base/project-brief.md)
-- [PRD](docs/base/prd.md)
 - [Features](docs/base/features.md)
-- [Decision records](docs/decisions/)
 - [Agent rules](AGENTS.md)
 
 ## License
