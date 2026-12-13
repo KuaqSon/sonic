@@ -21,10 +21,10 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSDesktopFolderUsageDescription</key>
-	<string>Sonic chỉ đọc tên các mục nằm trực tiếp trong Màn hình nền để bạn tìm và mở chúng.</string>
+	<string>Sonic only reads the names of items directly inside Desktop so you can find and open them.</string>
 	<key>NSDocumentsFolderUsageDescription</key>
-	<string>Sonic chỉ đọc tên các mục nằm trực tiếp trong Tài liệu để bạn tìm và mở chúng.</string>
+	<string>Sonic only reads the names of items directly inside Documents so you can find and open them.</string>
 	<key>NSDownloadsFolderUsageDescription</key>
-	<string>Sonic chỉ đọc tên các mục nằm trực tiếp trong Tải về để bạn tìm và mở chúng.</string>
+	<string>Sonic only reads the names of items directly inside Downloads so you can find and open them.</string>
 </dict>
 </plist>

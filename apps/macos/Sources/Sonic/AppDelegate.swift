@@ -142,14 +142,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func makeUtilityWindow() -> NSWindow {
-        let window = makeWindow(title: "Cài đặt Sonic", root: SettingsView(model: settings, app: self))
+        let window = makeWindow(title: "Sonic Settings", root: SettingsView(model: settings, app: self))
         settingsWindow = window
         return window
     }
 
     private func makeOnboardingWindow() -> NSWindow {
         let root = OnboardingView(model: onboarding, settings: settings, app: self)
-        let window = makeWindow(title: "Chào mừng đến với Sonic", root: root, hidesTitleBar: true)
+        let window = makeWindow(title: "Welcome to Sonic", root: root, hidesTitleBar: true)
         onboardingWindow = window
         return window
     }
@@ -182,7 +182,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         settings.refresh()
     }
 
-    /// A skipped folder step stays skipped (apps only) until "Cấp quyền" in settings.
+    /// A skipped folder step stays skipped (apps only) until "Grant Access" in settings.
     func finishOnboarding() {
         UserDefaults.standard.set(true, forKey: "onboarded")
         // Settings first: while it is visible, closing the guide keeps the remembered previous app.
@@ -190,7 +190,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         onboardingWindow?.close()
     }
 
-    /// "Để sau": closes the guide without marking it done, so it shows again at the next launch.
+    /// "Later": closes the guide without marking it done, so it shows again at the next launch.
     func postponeOnboarding() {
         showSettingsIfUnreachable()
         onboardingWindow?.close()

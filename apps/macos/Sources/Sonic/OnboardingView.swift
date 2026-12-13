@@ -6,7 +6,7 @@ import SwiftUI
 @MainActor
 final class OnboardingModel {
     var spotlightOn = spotlightHoldsCommandSpace()
-    /// Set once the user pressed "Cấp quyền"; folders are not probed before that (no early prompts).
+    /// Set once the user pressed "Grant Access"; folders are not probed before that (no early prompts).
     var granted = false
     var readable: [String: Bool] = [:]
 
@@ -27,22 +27,22 @@ struct OnboardingView: View {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
                     SonicMark(size: 56)
-                    Text("Thiết lập Sonic").font(.title.weight(.semibold))
-                    Text("Hai bước, làm một lần. Sau đó bấm \(settings.shortcut) là Sonic hiện ra.")
+                    Text("Set Up Sonic").font(.title.weight(.semibold))
+                    Text("Two steps, done once. After that, press \(settings.shortcut) to bring up Sonic.")
                         .foregroundStyle(.secondary)
                 }
 
-                step(1, "Nhường ⌘Space cho Sonic") {
-                    Text("macOS dành ⌘Space cho Spotlight. Hãy tắt phím tắt đó trong Cài đặt hệ thống → Bàn phím → Phím tắt bàn phím → Spotlight, để Sonic dùng được.")
+                step(1, "Free ⌘Space for Sonic") {
+                    Text("macOS reserves ⌘Space for Spotlight. Turn that shortcut off in System Settings → Keyboard → Keyboard Shortcuts → Spotlight so Sonic can use it.")
                         .foregroundStyle(.secondary)
                     HStack {
                         if model.spotlightOn {
-                            StatusLabel(text: "Spotlight vẫn đang giữ ⌘Space", icon: "exclamationmark.triangle.fill", color: .orange)
+                            StatusLabel(text: "Spotlight still holds ⌘Space", icon: "exclamationmark.triangle.fill", color: .orange)
                         } else {
-                            StatusLabel(text: "⌘Space đã trống", icon: "checkmark.circle.fill", color: .green)
+                            StatusLabel(text: "⌘Space is free", icon: "checkmark.circle.fill", color: .green)
                         }
                         Spacer()
-                        Button("Mở System Settings") {
+                        Button("Open System Settings") {
                             if let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension") {
                                 NSWorkspace.shared.open(url)
                             }
@@ -50,16 +50,16 @@ struct OnboardingView: View {
                     }
                 }
 
-                step(2, "Cho phép đọc ba thư mục") {
-                    Text("Sonic tìm tệp trong ~/Desktop, ~/Documents và ~/Downloads. Sonic chỉ đọc tên các mục nằm trực tiếp trong ba thư mục này. macOS sẽ hỏi quyền cho từng thư mục.")
+                step(2, "Allow reading three folders") {
+                    Text("Sonic finds files in ~/Desktop, ~/Documents and ~/Downloads. It only reads the names of the items directly inside these three folders. macOS will ask for permission for each folder.")
                         .foregroundStyle(.secondary)
                     HStack(spacing: 12) {
                         ForEach(SettingsModel.folders, id: \.self) { name in folder(name) }
                         Spacer()
                         if model.granted {
-                            Button("Cấp quyền") { app.grantFolderAccess() }
+                            Button("Grant Access") { app.grantFolderAccess() }
                         } else {
-                            Button("Cấp quyền") { app.grantFolderAccess() }.buttonStyle(.borderedProminent)
+                            Button("Grant Access") { app.grantFolderAccess() }.buttonStyle(.borderedProminent)
                         }
                     }
                 }
@@ -71,8 +71,8 @@ struct OnboardingView: View {
             Divider()
             HStack(spacing: 8) {
                 Spacer()
-                Button("Để sau") { app.postponeOnboarding() }
-                Button("Xong") { app.finishOnboarding() }.keyboardShortcut(.defaultAction)
+                Button("Later") { app.postponeOnboarding() }
+                Button("Done") { app.finishOnboarding() }.keyboardShortcut(.defaultAction)
             }
             .padding(.horizontal, 28)
             .frame(height: 56)
@@ -99,7 +99,7 @@ struct OnboardingView: View {
         }
     }
 
-    /// Folder name; after "Cấp quyền" it carries the read result.
+    /// Folder name; after "Grant Access" it carries the read result.
     private func folder(_ name: String) -> some View {
         HStack(spacing: 4) {
             if !model.granted {

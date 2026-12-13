@@ -35,12 +35,12 @@ public func highlightRange(query: String, in name: String) -> Range<String.Index
     return idx..<end
 }
 
-/// "Ứng dụng", "Thư mục", or the uppercased path extension for files ("Tệp" when there is none).
+/// "Application", "Folder", or the uppercased path extension for files ("File" when there is none).
 public func kindLabel(for item: Item) -> String {
     switch item.kind {
-    case .app: "Ứng dụng"
-    case .folder: "Thư mục"
+    case .app: "Application"
+    case .folder: "Folder"
     case .file:
-        item.url.pathExtension.isEmpty ? "Tệp" : item.url.pathExtension.uppercased()
+        item.url.pathExtension.isEmpty ? "File" : item.url.pathExtension.uppercased()
     }
 }

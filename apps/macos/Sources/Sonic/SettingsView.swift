@@ -78,51 +78,51 @@ struct SettingsView: View {
     // Stock grouped form and controls, so the window follows the system's current look.
     var body: some View {
         Form {
-            Section("Chung") {
-                LabeledContent("Phím tắt gọi Sonic") {
+            Section("General") {
+                LabeledContent("Sonic shortcut") {
                     if model.isRecording {
-                        Text("Nhấn phím tắt mới…")
+                        Text("Press a new shortcut…")
                     } else {
                         keycaps
                     }
-                    Button(model.isRecording ? "Huỷ" : "Đổi…") {
+                    Button(model.isRecording ? "Cancel" : "Change…") {
                         model.isRecording ? app.stopRecording() : app.startRecording()
                     }
                 }
                 if let rejected = model.rejectedShortcut {
-                    warning("Không đăng ký được \(rejected), vẫn dùng \(model.shortcut).")
+                    warning("Could not register \(rejected); still using \(model.shortcut).")
                 }
                 if !model.hotKeyRegistered {
-                    warning("Phím tắt \(model.shortcut) chưa được đăng ký. Hãy chọn phím tắt khác.")
+                    warning("The shortcut \(model.shortcut) is not registered. Choose another shortcut.")
                 }
                 if model.spotlightConflict {
-                    warning("Spotlight đang dùng ⌘Space. Tắt phím tắt của Spotlight trong Cài đặt hệ thống → Bàn phím → Phím tắt bàn phím, hoặc chọn phím tắt khác.")
+                    warning("Spotlight is using ⌘Space. Turn off its shortcut in System Settings → Keyboard → Keyboard Shortcuts, or choose another shortcut.")
                 }
-                LabeledContent("Vị trí cửa sổ Sonic") {
-                    Button("Đặt lại về giữa") { UserDefaults.standard.removeObject(forKey: LauncherPanel.positionKey) }
+                LabeledContent("Sonic window position") {
+                    Button("Reset to Center") { UserDefaults.standard.removeObject(forKey: LauncherPanel.positionKey) }
                 }
-                Toggle("Khởi động cùng máy", isOn: Binding(
+                Toggle("Launch at login", isOn: Binding(
                     get: { model.launchAtLogin == .enabled },
                     set: { model.setLaunchAtLogin($0) }
                 ))
                 if model.launchAtLogin == .requiresApproval {
-                    warning("Cần cho phép Sonic trong Cài đặt hệ thống → Cài đặt chung → Mục đăng nhập.")
+                    warning("Allow Sonic in System Settings → General → Login Items.")
                 }
                 if let error = model.loginError { warning(error) }
             }
 
-            Section("Cập nhật") {
-                Toggle("Kiểm tra bản mới khi khởi động", isOn: $model.checkUpdates)
-                LabeledContent("Phiên bản \(Self.version)") {
+            Section("Updates") {
+                Toggle("Check for updates at launch", isOn: $model.checkUpdates)
+                LabeledContent("Version \(Self.version)") {
                     switch model.update {
-                    case .upToDate?: StatusLabel(text: "Đang dùng bản mới nhất", icon: "checkmark.circle.fill", color: .green)
+                    case .upToDate?: StatusLabel(text: "Up to date", icon: "checkmark.circle.fill", color: .green)
                     case .available(let version, let url)?:
-                        Text("Có bản \(version)")
-                        Button("Tải về") { NSWorkspace.shared.open(url) }.buttonStyle(.borderedProminent)
-                    case .failed?: StatusLabel(text: "Không kiểm tra được", icon: "exclamationmark.triangle.fill", color: .orange)
+                        Text("Version \(version) is available")
+                        Button("Download") { NSWorkspace.shared.open(url) }.buttonStyle(.borderedProminent)
+                    case .failed?: StatusLabel(text: "Could not check", icon: "exclamationmark.triangle.fill", color: .orange)
                     case nil: EmptyView()
                     }
-                    Button("Kiểm tra ngay") { app.checkUpdateNow() }.disabled(model.isCheckingUpdate)
+                    Button("Check Now") { app.checkUpdateNow() }.disabled(model.isCheckingUpdate)
                 }
             }
 
@@ -130,37 +130,37 @@ struct SettingsView: View {
                 ForEach(SettingsModel.folders, id: \.self) { name in
                     LabeledContent {
                         switch model.filesEnabled ? model.readable[name] : nil {
-                        case true?: StatusLabel(text: "Đã cho phép", icon: "checkmark.circle.fill", color: .green)
+                        case true?: StatusLabel(text: "Allowed", icon: "checkmark.circle.fill", color: .green)
                         case false?:
-                            StatusLabel(text: "Bị từ chối", icon: "exclamationmark.triangle.fill", color: .orange)
-                            Button("Mở System Settings") {
+                            StatusLabel(text: "Denied", icon: "exclamationmark.triangle.fill", color: .orange)
+                            Button("Open System Settings") {
                                 if let url = Self.privacyURL { NSWorkspace.shared.open(url) }
                             }
-                        case nil: Text("Chưa cấp quyền")
+                        case nil: Text("Not granted")
                         }
                     } label: {
                         Label(name, systemImage: "folder")
                     }
                 }
                 if !model.filesEnabled {
-                    LabeledContent("Sonic chưa được đọc ba thư mục này.") {
-                        Button("Cấp quyền") { app.grantFolderAccess() }.buttonStyle(.borderedProminent)
+                    LabeledContent("Sonic cannot read these three folders yet.") {
+                        Button("Grant Access") { app.grantFolderAccess() }.buttonStyle(.borderedProminent)
                     }
                 }
             } header: {
-                Text("Quyền đọc thư mục")
+                Text("Folder access")
             } footer: {
-                Text("Thư mục bị từ chối sẽ được bỏ qua, Sonic vẫn chạy bình thường.")
+                Text("Denied folders are skipped; Sonic keeps working.")
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            Section("Giới thiệu") {
+            Section("About") {
                 HStack(spacing: 12) {
                     SonicMark(size: 48)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Sonic").font(.headline)
-                        Text("Phiên bản \(Self.version)").foregroundStyle(.secondary)
-                        Text("Trình khởi chạy nhanh cho macOS: tìm ứng dụng, tệp và thư mục.")
+                        Text("Version \(Self.version)").foregroundStyle(.secondary)
+                        Text("A fast launcher for macOS: find apps, files and folders.")
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
@@ -174,7 +174,7 @@ struct SettingsView: View {
             Section {
                 HStack {
                     Spacer()
-                    Button("Thoát Sonic") { NSApp.terminate(nil) }
+                    Button("Quit Sonic") { NSApp.terminate(nil) }
                 }
             }
         }

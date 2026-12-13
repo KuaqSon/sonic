@@ -63,7 +63,7 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
         field.font = .systemFont(ofSize: 22)
         field.textColor = Theme.fg
         field.placeholderAttributedString = NSAttributedString(
-            string: "Tìm ứng dụng, tệp, thư mục…",
+            string: "Search apps, files, folders…",
             attributes: [.font: NSFont.systemFont(ofSize: 22), .foregroundColor: Theme.fg2])
         field.delegate = self
         field.frame = NSRect(x: 52, y: h - 45, width: w - 68, height: 30)
@@ -110,7 +110,7 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
         gear.isBordered = false
         gear.contentTintColor = Theme.fg2
         gear.refusesFirstResponder = true
-        gear.setAccessibilityLabel("Mở cài đặt Sonic")
+        gear.setAccessibilityLabel("Open Sonic settings")
         gear.frame = NSRect(x: x - 20, y: 10, width: 20, height: 20)
         background.addSubview(gear)
         x -= 20 + 12
@@ -119,9 +119,9 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
         x -= 1 + 12
 
         let actionButtons = [
-            actionButton("Mở", keys: ["↵"], color: Theme.fg, action: #selector(openSelected)),
-            actionButton("Hiện trong Finder", keys: ["⌘", "↵"], color: Theme.fg2, action: #selector(revealSelected)),
-            actionButton("Sao chép đường dẫn", keys: ["⌘", "C"], color: Theme.fg2, action: #selector(copySelected)),
+            actionButton("Open", keys: ["↵"], color: Theme.fg, action: #selector(openSelected)),
+            actionButton("Show in Finder", keys: ["⌘", "↵"], color: Theme.fg2, action: #selector(revealSelected)),
+            actionButton("Copy Path", keys: ["⌘", "C"], color: Theme.fg2, action: #selector(copySelected)),
         ]
         for button in actionButtons.reversed() {
             button.frame.origin = NSPoint(x: x - button.frame.width, y: 10)
@@ -273,23 +273,23 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
         let apps = items.filter { $0.kind == .app }
         let others = items.filter { $0.kind != .app }
         rows = []
-        if !apps.isEmpty { rows += [.header(empty ? "Ứng dụng gần đây" : "Ứng dụng")] + apps.map(Row.item) }
-        if !others.isEmpty { rows += [.header(empty ? "Tệp và thư mục gần đây" : "Tệp và thư mục")] + others.map(Row.item) }
+        if !apps.isEmpty { rows += [.header(empty ? "Recent Applications" : "Applications")] + apps.map(Row.item) }
+        if !others.isEmpty { rows += [.header(empty ? "Recent Files and Folders" : "Files and Folders")] + others.map(Row.item) }
         itemCount = items.count
 
         switch (empty, items.isEmpty) {
         case (true, true):
             hint.stringValue = ""
-            showMessage(nil, "Gõ để tìm ứng dụng, tệp, thư mục")
+            showMessage(nil, "Type to search apps, files, folders")
         case (true, false):
-            hint.stringValue = "Gần đây · ↑↓ để chọn"
+            hint.stringValue = "Recent · ↑↓ to select"
         case (false, true):
-            hint.stringValue = "Gõ không dấu cũng khớp"
+            hint.stringValue = "Accents are optional"
             showMessage(
-                "Không có kết quả cho “\(query)”",
-                "Sonic chỉ tìm ứng dụng và các mục nằm ngay trong Desktop, Documents, Downloads.")
+                "No results for “\(query)”",
+                "Sonic only searches apps and the items directly inside Desktop, Documents and Downloads.")
         case (false, false):
-            hint.stringValue = "\(items.count) kết quả · ↑↓ để chọn"
+            hint.stringValue = "\(items.count) \(items.count == 1 ? "result" : "results") · ↑↓ to select"
         }
         message.isHidden = !items.isEmpty
 

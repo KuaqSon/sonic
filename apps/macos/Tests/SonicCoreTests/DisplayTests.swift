@@ -18,8 +18,8 @@ import Testing
 
 @Test func kindLabels() {
     func item(_ k: ItemKind, _ p: String) -> Item { Item(kind: k, name: (p as NSString).lastPathComponent, url: URL(fileURLWithPath: p)) }
-    #expect(kindLabel(for: item(.app, "/Applications/Xcode.app")) == "Ứng dụng")
-    #expect(kindLabel(for: item(.folder, "/Users/u/Documents/Dự án")) == "Thư mục")
+    #expect(kindLabel(for: item(.app, "/Applications/Xcode.app")) == "Application")
+    #expect(kindLabel(for: item(.folder, "/Users/u/Documents/Dự án")) == "Folder")
     #expect(kindLabel(for: item(.file, "/Users/u/Downloads/a.b.pdf")) == "PDF")
-    #expect(kindLabel(for: item(.file, "/Users/u/Desktop/Makefile")) == "Tệp")
+    #expect(kindLabel(for: item(.file, "/Users/u/Desktop/Makefile")) == "File")
 }

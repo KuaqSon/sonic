@@ -41,7 +41,7 @@ This document describes how each feature behaves. Goals, performance targets, an
 - Sonic never descends into subfolders, and the three folders are fixed.
 - Hidden items are skipped.
 - The list updates by itself when one of the three folders changes.
-- Each result shows its kind on the right (`Ứng dụng`, `Thư mục`, or the file extension in capitals, `Tệp` when there is none) and, for files and folders, the folder it lives in.
+- Each result shows its kind on the right (`Application`, `Folder`, or the file extension in capitals, `File` when there is none) and, for files and folders, the folder it lives in.
 - A folder Sonic is not allowed to read is skipped silently; the rest keeps working.
 
 ## F4. Result actions
@@ -59,7 +59,7 @@ An action bar at the bottom shows the three actions with their keys and a settin
 | ⌘, | Open settings |
 | Esc | Close the panel |
 
-With the mouse, a click selects a result and a double-click opens it. The action bar buttons (Mở, Hiện trong Finder, Sao chép đường dẫn) do the same as Enter, ⌘Enter and ⌘C, and the gear button opens settings.
+With the mouse, a click selects a result and a double-click opens it. The action bar buttons (Open, Show in Finder, Copy Path) do the same as Enter, ⌘Enter and ⌘C, and the gear button opens settings.
 
 If an item no longer exists when the user opens it, the panel closes and the lists are refreshed.
 
@@ -91,32 +91,32 @@ A query matches a name when its characters appear in the name in order. Better k
 
 A short guide with two steps, each of which can be skipped. Two buttons close it:
 
-- **Xong** marks the guide as done; it does not show again.
-- **Để sau** closes it without marking it done; it shows again at the next launch.
+- **Done** marks the guide as done; it does not show again.
+- **Later** closes it without marking it done; it shows again at the next launch.
 
 Either way, settings opens afterwards if the shortcut cannot be used (see F8).
 
 
 1. **Free ⌘Space.** Sonic cannot disable Spotlight's shortcut itself. It opens the right System Settings page, and shows whether Spotlight still holds the shortcut.
-2. **Folder access.** Sonic explains why it reads the three folders. The **Cấp quyền** button reads them so that macOS shows its own permission prompts, then each folder shows whether it could be read. Until the user presses it, only apps are searched and no folder is read. Skipping the step leaves it that way until **Cấp quyền** is pressed in settings.
+2. **Folder access.** Sonic explains why it reads the three folders. The **Grant Access** button reads them so that macOS shows its own permission prompts, then each folder shows whether it could be read. Until the user presses it, only apps are searched and no folder is read. Skipping the step leaves it that way until **Grant Access** is pressed in settings.
 
 ## F8. Settings
 
 Sections, top to bottom:
 
 - **General.**
-  - Global shortcut, shown as keys, with **Đổi…**. While recording it shows "Nhấn phím tắt mới…" and the button becomes **Huỷ** (Esc also cancels). A shortcut needs ⌘, ⌥ or ⌃. If the new shortcut cannot be registered, the old one stays and a warning says so. A warning also appears if the current shortcut is not registered or Spotlight still holds ⌘Space.
-  - **Đặt lại về giữa**, which forgets a dragged launcher position so the panel opens at its default place again.
+  - Global shortcut, shown as keys, with **Change…**. While recording it shows "Press a new shortcut…" and the button becomes **Cancel** (Esc also cancels). A shortcut needs ⌘, ⌥ or ⌃. If the new shortcut cannot be registered, the old one stays and a warning says so. A warning also appears if the current shortcut is not registered or Spotlight still holds ⌘Space.
+  - **Reset to Center**, which forgets a dragged launcher position so the panel opens at its default place again.
   - Launch at login, as a switch. A warning appears if macOS needs the user to approve it or registering fails.
-- **Cập nhật (updates).**
+- **Updates.**
   - A switch for checking for a newer version at launch. It is on by default; when off, Sonic sends no request at launch.
-  - The current version and **Kiểm tra ngay**, which checks now (disabled while a check runs). The result, from either a launch check or this button, is one of: up to date; a newer version is available, with **Tải về** opening its GitHub release page; or the check failed.
+  - The current version and **Check Now**, which checks now (disabled while a check runs). The result, from either a launch check or this button, is one of: up to date; a newer version is available, with **Download** opening its GitHub release page; or the check failed.
   - Sonic never downloads or installs by itself and runs no background updater.
-- **Quyền đọc thư mục (folder access).** One row per folder (Desktop, Documents, Downloads) showing allowed, denied (with a button to the Privacy settings page), or not yet granted. While file search is off, a **Cấp quyền** button turns it on and triggers the macOS prompts. A denied folder is skipped and Sonic keeps working.
-- **Giới thiệu (about).** The app icon, name, version, a one-line description, and a link to the GitHub repository.
-- **Thoát Sonic.** Quits Sonic.
+- **Folder access.** One row per folder (Desktop, Documents, Downloads) showing allowed, denied (with a button to the Privacy settings page), or not yet granted. While file search is off, a **Grant Access** button turns it on and triggers the macOS prompts. A denied folder is skipped and Sonic keeps working.
+- **About.** The app icon, name, version, a one-line description, and a link to the GitHub repository.
+- **Quit Sonic.** Quits Sonic.
 
-Settings opens by itself at launch when the shortcut cannot be used (not registered, or Spotlight holds ⌘Space), since the launcher cannot be reached otherwise. It also opens when Sonic.app is opened again while running (before the first-run guide is finished with Xong, the guide shows instead), or ⌘, in the launcher, or the gear button. Closing it returns focus to the app that was in front before.
+Settings opens by itself at launch when the shortcut cannot be used (not registered, or Spotlight holds ⌘Space), since the launcher cannot be reached otherwise. It also opens when Sonic.app is opened again while running (before the first-run guide is finished with Done, the guide shows instead), or ⌘, in the launcher, or the gear button. Closing it returns focus to the app that was in front before.
 
 ## Not features
 
