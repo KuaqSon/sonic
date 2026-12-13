@@ -27,6 +27,36 @@ It opens apps, files and folders, and that's all it does.
 
 ---
 
+## Install
+
+> [!IMPORTANT]
+> Requires **macOS 26 or later** on **Apple Silicon**.
+
+1. Download **[Sonic-0.1.0.dmg](https://github.com/KuaqSon/sonic/releases/download/v0.1.0/Sonic-0.1.0.dmg)**. Newer versions, when there are any, are on **[GitHub Releases](https://github.com/KuaqSon/sonic/releases/latest)**.
+2. Open the DMG and drag **Sonic** into **Applications**.
+3. Open Sonic. macOS blocks it the first time, because Sonic is not notarized yet.
+4. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**, then enter your password.
+
+Prefer the Terminal? After step 2, this does the same as steps 3 and 4. It clears the download flag on Sonic alone, then opens it:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Sonic.app && open /Applications/Sonic.app
+```
+
+> [!WARNING]
+> That allows Sonic and nothing else. Never turn off Gatekeeper system-wide to run an app.
+
+<details>
+<summary><b>Verify the download (optional)</b></summary>
+
+```sh
+shasum -a 256 ~/Downloads/Sonic-<version>.dmg
+```
+
+Compare the output with the SHA-256 listed on the release page.
+
+</details>
+
 ## Why Sonic?
 
 A launcher should get out of your way. Sonic does one job, opening things by name, so it can do it fast:
@@ -84,30 +114,6 @@ Better matches come first. Things you open often or recently get a boost.
 | <kbd>Esc</kbd> | Close |
 
 When the search box is empty, Sonic lists what you opened recently, so reopening something is just <kbd>⌘</kbd> <kbd>Space</kbd> <kbd>Enter</kbd>.
-
-## Install
-
-> [!IMPORTANT]
-> Requires **macOS 26 or later** on **Apple Silicon**.
-
-1. Download the latest `Sonic-<version>.dmg` from **[GitHub Releases](https://github.com/KuaqSon/sonic/releases/latest)**.
-2. Open the DMG and drag **Sonic** into **Applications**.
-3. Open Sonic. macOS blocks it the first time, because Sonic is not notarized yet.
-4. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**, then enter your password.
-
-> [!WARNING]
-> That allows Sonic and nothing else. Never turn off Gatekeeper system-wide to run an app.
-
-<details>
-<summary><b>Verify the download (optional)</b></summary>
-
-```sh
-shasum -a 256 ~/Downloads/Sonic-<version>.dmg
-```
-
-Compare the output with the SHA-256 listed on the release page.
-
-</details>
 
 ## First run
 
