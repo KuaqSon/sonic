@@ -36,7 +36,7 @@ Compare the output with the SHA-256 published for that release.
 
 ## Updating
 
-Sonic checks GitHub for a newer release at launch (switch it off in settings, or press "Kiểm tra ngay") and links to the download. Sonic does not install updates itself. Whether folder access survives an update has not been verified. Because releases are signed ad hoc, expect macOS to ask for folder access again after updating.
+Sonic checks GitHub for a newer release at launch (switch it off in settings, or press "Check Now") and links to the download. Sonic does not install updates itself. Whether folder access survives an update has not been verified. Because releases are signed ad hoc, expect macOS to ask for folder access again after updating.
 
 ## Build and run
 
