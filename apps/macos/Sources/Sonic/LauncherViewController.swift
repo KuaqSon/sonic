@@ -392,7 +392,8 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
         let text = label(size: 12, color: color)
         text.setAccessibilityElement(false)  // the button's label already speaks for them
         text.stringValue = title
-        var x = ceil(text.intrinsicContentSize.width)
+        // `intrinsicContentSize` comes out a few points short and truncates the title.
+        var x = ceil(text.sizeThatFits(NSSize(width: CGFloat.greatestFiniteMagnitude, height: 15)).width) + 1
         text.frame = NSRect(x: 0, y: 2, width: x, height: 15)
         button.addSubview(text)
         x += 6
