@@ -154,6 +154,23 @@ struct SettingsView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
+            Section("Giới thiệu") {
+                HStack(spacing: 12) {
+                    SonicMark(size: 48)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Sonic").font(.headline)
+                        Text("Phiên bản \(Self.version)").foregroundStyle(.secondary)
+                        Text("Trình khởi chạy nhanh cho macOS: tìm ứng dụng, tệp và thư mục.")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if let url = URL(string: "https://github.com/\(updateRepo)") {
+                        Link("GitHub", destination: url)
+                    }
+                }
+            }
+
             Section {
                 HStack {
                     Spacer()

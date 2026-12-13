@@ -15,7 +15,7 @@ This document describes how each feature behaves. Goals, performance targets, an
 | F5 | Vietnamese support | Accent-insensitive matching and correct input-method handling |
 | F6 | Ranking | Match quality plus frequency and recency of use |
 | F7 | First run | Guides the user through the Spotlight shortcut and folder access; can be postponed |
-| F8 | Settings | Shortcut, launch at login, update check, folder access, quit |
+| F8 | Settings | Shortcut, launch at login, update check, folder access, about, quit |
 
 ## F1. Launcher window
 
@@ -113,6 +113,7 @@ Sections, top to bottom:
   - The current version and **Kiểm tra ngay**, which checks now (disabled while a check runs). The result, from either a launch check or this button, is one of: up to date; a newer version is available, with **Tải về** opening its GitHub release page; or the check failed.
   - Sonic never downloads or installs by itself and runs no background updater.
 - **Quyền đọc thư mục (folder access).** One row per folder (Desktop, Documents, Downloads) showing allowed, denied (with a button to the Privacy settings page), or not yet granted. While file search is off, a **Cấp quyền** button turns it on and triggers the macOS prompts. A denied folder is skipped and Sonic keeps working.
+- **Giới thiệu (about).** The app icon, name, version, a one-line description, and a link to the GitHub repository.
 - **Thoát Sonic.** Quits Sonic.
 
 Settings opens by itself at launch when the shortcut cannot be used (not registered, or Spotlight holds ⌘Space), since the launcher cannot be reached otherwise. It also opens when Sonic.app is opened again while running (before the first-run guide is finished with Xong, the guide shows instead), or ⌘, in the launcher, or the gear button. Closing it returns focus to the app that was in front before.
