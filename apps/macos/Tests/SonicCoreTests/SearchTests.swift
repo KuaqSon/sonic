@@ -79,3 +79,19 @@ private func item(_ kind: ItemKind, _ name: String) -> Item {
     #expect(r.map(\.name) == ["A6", "A5", "A4", "A3", "A2", "f4.txt", "f3.txt", "f2.txt"])
     #expect(recents(in: apps, usage: [:]).isEmpty)
 }
+
+@Test func wordsInAnyOrder() {
+    let items = [item(.file, "Report Final.pdf"), item(.file, "Final notes.txt")]
+    #expect(search(query: "final report", in: items, usage: [:], now: now).map(\.name) == ["Report Final.pdf"])
+    #expect(search(query: "rep fin", in: items, usage: [:], now: now).map(\.name) == ["Report Final.pdf"])
+}
+
+@Test func aliasMatches() {
+    let app = Item(kind: .app, name: "Máy tính", url: URL(fileURLWithPath: "/Applications/Calculator.app"), alias: "Calculator")
+    #expect(search(query: "calc", in: [app], usage: [:], now: now).map(\.name) == ["Máy tính"])
+    #expect(search(query: "may", in: [app], usage: [:], now: now).map(\.name) == ["Máy tính"])
+}
+
+@Test func safariRootIsScanned() {
+    #expect(defaultAppRoots.contains(URL(filePath: "/System/Cryptexes/App/System/Applications")))
+}

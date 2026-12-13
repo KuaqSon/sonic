@@ -9,7 +9,10 @@ final class UsageStore {
 
     init() {
         let data = UserDefaults.standard.data(forKey: Self.key)
-        all = data.flatMap { try? JSONDecoder().decode([String: Usage].self, from: $0) } ?? [:]
+        let saved = data.flatMap { try? JSONDecoder().decode([String: Usage].self, from: $0) } ?? [:]
+        // ponytail: prune by age, not by existence; checking paths would touch folders before consent.
+        // Half a year unused: gone or irrelevant either way.
+        all = saved.filter { Date.now.timeIntervalSince($0.value.lastUsed) < 180 * 86400 }
     }
 
     func record(_ item: Item) {

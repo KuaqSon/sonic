@@ -19,6 +19,19 @@ public func usageBonus(_ u: Usage?, now: Date) -> Int {
     return min(u.count, 10) * 10 + recency
 }
 
+/// Best score of `q` against `key`. A query of several words also matches them in any order:
+/// every word must match, and the weakest word sets the score.
+private func score(_ q: [UInt8], words: [[UInt8]], key: [UInt8]) -> Int? {
+    let whole = matchScore(query: q, key: key)
+    guard words.count > 1 else { return whole }
+    var weakest = Int.max
+    for word in words {
+        guard let s = matchScore(query: word, key: key) else { return whole }
+        weakest = min(weakest, s)
+    }
+    return max(whole ?? weakest, weakest)
+}
+
 /// Ranked search: matching apps first (up to `maxApps`), then files and folders (up to `maxFiles`).
 /// Each group is sorted by `matchScore + usageBonus` descending, ties by name, then path, ascending.
 /// `usage` is keyed by `url.path`.
@@ -32,8 +45,11 @@ public func search(
     // (score, index) pairs only; no per-item allocation. Path lookup only for matches.
     var apps: [(score: Int, index: Int)] = []
     var others: [(score: Int, index: Int)] = []
+    let words = q.split(separator: 0x20).map(Array.init)
     for i in items.indices {
-        guard var score = matchScore(query: q, key: items[i].key) else { continue }
+        let named = score(q, words: words, key: items[i].key)
+        let aliased = items[i].aliasKey.flatMap { score(q, words: words, key: $0) }
+        guard var score = [named, aliased].compactMap({ $0 }).max() else { continue }
         if !usage.isEmpty { score += usageBonus(usage[items[i].url.path], now: now) }
         if items[i].kind == .app { apps.append((score, i)) } else { others.append((score, i)) }
     }

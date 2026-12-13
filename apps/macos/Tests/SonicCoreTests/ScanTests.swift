@@ -28,6 +28,7 @@ struct ScanTests {
         #expect(items.first { $0.name == "Sub" }?.kind == .folder)
         #expect(items.first { $0.name == "a.txt" }?.kind == .file)
         #expect(items.first { $0.name == "Fake.app" }?.kind == .file)
+        #expect(items.allSatisfy { $0.name.isContiguousUTF8 })  // bridged names sort ~60x slower
     }
 
     @Test func appsWithOneSublevel() {

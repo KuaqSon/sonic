@@ -13,6 +13,7 @@ import Testing
     #expect(h("sual", "Visual Studio Code") == "sual")
     #expect(h("vsc", "Visual Studio Code") == nil)
     #expect(h("", "Xcode") == nil)
+    #expect(h("bao cao", "Báo  cáo quý") == "Báo  cáo")        // whitespace runs collapse
     #expect(h("  tai ", "Tài liệu") == "Tài")                  // query is trimmed
 }
 

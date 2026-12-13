@@ -12,6 +12,8 @@ public func highlightRange(query: String, in name: String) -> Range<String.Index
     var starts: [Bool] = []        // folded byte is the first byte of its character
     let chars = Array(name)
     for (i, c) in chars.enumerated() {
+        // Like `fold`: a run of whitespace is one space, leading whitespace is dropped.
+        if c.isWhitespace, bytes.last ?? 0x20 == 0x20 { continue }
         let f = c.isWhitespace ? [UInt8(ascii: " ")] : fold(String(c))
         bytes += f
         owner += Array(repeating: i, count: f.count)

@@ -13,6 +13,7 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
     private static let rowHeight: CGFloat = 38
     private static let fileIcon = symbol("doc", size: 20)
     private static let folderIcon = symbol("folder", size: 20)
+    private static let iconQueue = DispatchQueue(label: "dev.qson.sonic.icons", qos: .utility)
 
     private enum Row {
         case header(String)
@@ -38,6 +39,35 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
         self.catalog = catalog
         self.usage = usage
         super.init(nibName: nil, bundle: nil)
+        catalog.onChange = { [weak self] appsChanged in self?.catalogChanged(appsChanged: appsChanged) }
+    }
+
+    private func catalogChanged(appsChanged: Bool) {
+        if appsChanged {
+            icons.removeAllObjects()  // an updated app may have a new icon
+            prerenderIcons()
+        }
+        // The list on screen never reorders by itself; only an empty one (opened before the first scan) fills in.
+        if rows.isEmpty, isViewLoaded, view.window?.isVisible == true { update() }
+    }
+
+    /// Rasterizes every app icon off the main thread, so showing a result never pays for the first draw.
+    /// A row shown before its icon is ready loads it synchronously (see `tableView(_:viewFor:row:)`).
+    private func prerenderIcons() {
+        let paths = catalog.items.filter { $0.kind == .app }.map(\.url.path)
+        Self.iconQueue.async {
+            for path in paths {
+                var rect = CGRect(x: 0, y: 0, width: 64, height: 64)  // the 28pt cell at 2x, as an icon size
+                guard let bitmap = NSWorkspace.shared.icon(forFile: path)
+                    .cgImage(forProposedRect: &rect, context: nil, hints: nil) else { continue }
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated {
+                        let icon = NSImage(cgImage: bitmap, size: NSSize(width: 28, height: 28))
+                        self.icons.setObject(icon, forKey: path as NSString)
+                    }
+                }
+            }
+        }
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }

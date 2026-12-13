@@ -21,10 +21,19 @@ final class CatalogStore {
         },
         uniquingKeysWith: { first, _ in first })
     private static let roots = defaultAppRoots + fileRoots
+    // Plain paths, computed once: the event callback compares strings instead of building URLs per path.
+    private static let fileRootPaths = fileRoots.map(\.standardizedFileURL.path)
+    private static let appRootPaths = defaultAppRoots.map(\.standardizedFileURL.path)
+    private static let rootsByPath = Dictionary(
+        roots.map { ($0.standardizedFileURL.path, $0) }, uniquingKeysWith: { first, _ in first })
     private static let finder = Item(kind: .app, name: "Finder", url: finderURL)
+    /// Serial, so scan results reach the main thread in the order they were requested.
+    private static let scanQueue = DispatchQueue(label: "dev.qson.sonic.scan", qos: .userInitiated)
 
+    /// Called on the main thread after `items` changed; `appsChanged` when an app root was rescanned.
+    @ObservationIgnored var onChange: ((_ appsChanged: Bool) -> Void)?
     @ObservationIgnored private var byRoot: [URL: [Item]] = [:]
-    /// All items, rebuilt on reload.
+    /// All items, rebuilt after each scan; empty until the first scan lands.
     @ObservationIgnored private(set) var items: [Item] = []
     /// While false, file roots are never read, so macOS shows no folder permission prompt.
     /// Persisted; the single source of truth for the settings window too.
@@ -42,18 +51,31 @@ final class CatalogStore {
     }
 
     func reloadAll() {
-        for root in Self.roots where filesEnabled || !Self.fileRoots.contains(root) { byRoot[root] = Self.scan(root) }
-        rebuild()
+        rescan(Self.roots)
     }
 
     /// Rescans one known root (app or file root) and replaces only its items.
     func reload(root: URL) {
-        // Standardize so a trailing slash (as in file-system event paths) still matches.
-        let path = root.standardizedFileURL.path
-        guard let known = Self.roots.first(where: { $0.standardizedFileURL.path == path }),
-              filesEnabled || !Self.fileRoots.contains(known) else { return }
-        byRoot[known] = Self.scan(known)
-        rebuild()
+        // Standardize so a trailing slash still matches.
+        if let known = Self.rootsByPath[root.standardizedFileURL.path] { rescan([known]) }
+    }
+
+    /// Reads the roots off the main thread, then swaps their items in on the main thread.
+    private func rescan(_ roots: [URL]) {
+        let roots = roots.filter { filesEnabled || !Self.fileRoots.contains($0) }
+        if roots.isEmpty { return }
+        Self.scanQueue.async {
+            let scanned = roots.map { ($0, Self.scan($0)) }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self.apply(scanned) }
+            }
+        }
+    }
+
+    private func apply(_ scanned: [(root: URL, items: [Item])]) {
+        for (root, items) in scanned { byRoot[root] = items }
+        items = [Self.finder] + Self.roots.flatMap { byRoot[$0] ?? [] }
+        onChange?(scanned.contains { defaultAppRoots.contains($0.root) })
     }
 
     /// Follows the file system: one FSEventStream over every root, delivered on the main queue.
@@ -88,20 +110,19 @@ final class CatalogStore {
             kFSEventStreamEventFlagMustScanSubDirs | kFSEventStreamEventFlagUserDropped
                 | kFSEventStreamEventFlagKernelDropped | kFSEventStreamEventFlagRootChanged)
         if flags.contains(where: { $0 & resync != 0 }) { return reloadAll() }
-        var seen = Set<String>()
+        var roots: [URL] = []
         for path in paths {
-            guard let root = Self.fileRootAliases[URL(filePath: path).standardizedFileURL.path]
-                    ?? rootToReload(forEventPath: path, fileRoots: Self.fileRoots, appRoots: defaultAppRoots),
-                  seen.insert(root.standardizedFileURL.path).inserted else { continue }
-            reload(root: root)
+            let trimmed = path.utf8.count > 1 && path.hasSuffix("/") ? String(path.dropLast()) : path
+            guard let root = Self.fileRootAliases[trimmed]
+                    ?? rootToReload(forEventPath: trimmed, fileRoots: Self.fileRootPaths, appRoots: Self.appRootPaths)
+                        .flatMap({ Self.rootsByPath[$0] }),
+                  !roots.contains(root) else { continue }
+            roots.append(root)
         }
+        rescan(roots)
     }
 
-    private static func scan(_ root: URL) -> [Item] {
+    nonisolated private static func scan(_ root: URL) -> [Item] {
         defaultAppRoots.contains(root) ? scanApps(roots: [root]) : scanChildren(of: root)
-    }
-
-    private func rebuild() {
-        items = [Self.finder] + Self.roots.flatMap { byRoot[$0] ?? [] }
     }
 }
