@@ -241,11 +241,15 @@ final class LauncherViewController: NSViewController, NSTextFieldDelegate, NSTab
 
     private func open(_ item: Item) {
         hidePanel()
-        guard FileManager.default.fileExists(atPath: item.url.path), NSWorkspace.shared.open(item.url) else {
-            catalog.reloadAll()
-            return
+        // Async: the synchronous open(_:) blocks the main thread while the app launches, keeping the panel on screen.
+        Task {
+            do {
+                _ = try await NSWorkspace.shared.open(item.url, configuration: NSWorkspace.OpenConfiguration())
+                usage.record(item)
+            } catch {
+                catalog.reloadAll()
+            }
         }
-        usage.record(item)
     }
 
     private func reveal(_ item: Item) {
