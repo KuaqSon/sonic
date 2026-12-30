@@ -32,7 +32,7 @@ It opens apps, files and folders, and that's all it does.
 > [!IMPORTANT]
 > Requires **macOS 26 or later** on **Apple Silicon**.
 
-1. Download **[Sonic-0.1.0.dmg](https://github.com/KuaqSon/sonic/releases/download/v0.1.0/Sonic-0.1.0.dmg)**. Newer versions, when there are any, are on **[GitHub Releases](https://github.com/KuaqSon/sonic/releases/latest)**.
+1. Download **[Sonic-0.1.1.dmg](https://github.com/KuaqSon/sonic/releases/download/v0.1.1/Sonic-0.1.1.dmg)**. Newer versions, when there are any, are on **[GitHub Releases](https://github.com/KuaqSon/sonic/releases/latest)**.
 2. Open the DMG and drag **Sonic** into **Applications**.
 3. Open Sonic. macOS blocks it the first time, because Sonic is not notarized yet.
 4. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**, then enter your password.
